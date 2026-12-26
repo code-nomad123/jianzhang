@@ -1,0 +1,285 @@
+// !$*UTF8*$!
+{
+    archiveVersion = 1;
+    classes = {
+    };
+    objectVersion = 56;
+    objects = {
+
+/* Begin PBXBuildFile section */
+        220000000000000000000001 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000001 /* Models.swift */; };
+        220000000000000000000002 /* Support.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000002 /* Support.swift */; };
+        220000000000000000000003 /* JianZhangApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000003 /* JianZhangApp.swift */; };
+        220000000000000000000004 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000004 /* HomeView.swift */; };
+        220000000000000000000005 /* EntryFormView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000005 /* EntryFormView.swift */; };
+        220000000000000000000006 /* StatisticsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000006 /* StatisticsView.swift */; };
+        220000000000000000000007 /* BudgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000007 /* BudgetView.swift */; };
+        220000000000000000000008 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000008 /* SettingsView.swift */; };
+        220000000000000000000099 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000099 /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+        110000000000000000000001 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+        110000000000000000000002 /* Support.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Support.swift; sourceTree = "<group>"; };
+        110000000000000000000003 /* JianZhangApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JianZhangApp.swift; sourceTree = "<group>"; };
+        110000000000000000000004 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+        110000000000000000000005 /* EntryFormView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntryFormView.swift; sourceTree = "<group>"; };
+        110000000000000000000006 /* StatisticsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatisticsView.swift; sourceTree = "<group>"; };
+        110000000000000000000007 /* BudgetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetView.swift; sourceTree = "<group>"; };
+        110000000000000000000008 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+        110000000000000000000099 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+        EF0000000000000000000001 /* JianZhang.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = JianZhang.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+        330000000000000000000002 /* Frameworks */ = {
+            isa = PBXFrameworksBuildPhase;
+            buildActionMask = 2147483647;
+            files = (
+            );
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+        FF0000000000000000000001 = {
+            isa = PBXGroup;
+            children = (
+                FF0000000000000000000003 /* JianZhang */,
+                FF0000000000000000000002 /* Products */,
+            );
+            sourceTree = "<group>";
+        };
+        FF0000000000000000000002 /* Products */ = {
+            isa = PBXGroup;
+            children = (
+                EF0000000000000000000001 /* JianZhang.app */,
+            );
+            name = Products;
+            sourceTree = "<group>";
+        };
+        FF0000000000000000000003 /* JianZhang */ = {
+            isa = PBXGroup;
+            children = (
+                110000000000000000000001 /* Models.swift */,
+                110000000000000000000002 /* Support.swift */,
+                110000000000000000000003 /* JianZhangApp.swift */,
+                110000000000000000000004 /* HomeView.swift */,
+                110000000000000000000005 /* EntryFormView.swift */,
+                110000000000000000000006 /* StatisticsView.swift */,
+                110000000000000000000007 /* BudgetView.swift */,
+                110000000000000000000008 /* SettingsView.swift */,
+                110000000000000000000099 /* Assets.xcassets */,
+            );
+            path = JianZhang;
+            sourceTree = "<group>";
+        };
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+        440000000000000000000001 /* JianZhang */ = {
+            isa = PBXNativeTarget;
+            buildConfigurationList = 660000000000000000000002 /* Build configuration list for PBXNativeTarget "JianZhang" */;
+            buildPhases = (
+                330000000000000000000001 /* Sources */,
+                330000000000000000000002 /* Frameworks */,
+                330000000000000000000003 /* Resources */,
+            );
+            buildRules = (
+            );
+            dependencies = (
+            );
+            name = JianZhang;
+            productName = JianZhang;
+            productReference = EF0000000000000000000001 /* JianZhang.app */;
+            productType = "com.apple.product-type.application";
+        };
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+        450000000000000000000001 /* Project object */ = {
+            isa = PBXProject;
+            attributes = {
+                BuildIndependentTargetsInParallel = 1;
+                LastSwiftUpdateCheck = 1500;
+                LastUpgradeCheck = 1500;
+                TargetAttributes = {
+                    440000000000000000000001 = {
+                        CreatedOnToolsVersion = 15.0;
+                    };
+                };
+            };
+            buildConfigurationList = 660000000000000000000001 /* Build configuration list for PBXProject "JianZhang" */;
+            compatibilityVersion = "Xcode 14.0";
+            developmentRegion = "zh-Hans";
+            hasScannedForEncodings = 0;
+            knownRegions = (
+                en,
+                Base,
+                "zh-Hans",
+            );
+            mainGroup = FF0000000000000000000001;
+            productRefGroup = FF0000000000000000000002 /* Products */;
+            projectDirPath = "";
+            projectRoot = "";
+            targets = (
+                440000000000000000000001 /* JianZhang */,
+            );
+        };
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+        330000000000000000000003 /* Resources */ = {
+            isa = PBXResourcesBuildPhase;
+            buildActionMask = 2147483647;
+            files = (
+                220000000000000000000099 /* Assets.xcassets in Resources */,
+            );
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+        330000000000000000000001 /* Sources */ = {
+            isa = PBXSourcesBuildPhase;
+            buildActionMask = 2147483647;
+            files = (
+                220000000000000000000001 /* Models.swift in Sources */,
+                220000000000000000000002 /* Support.swift in Sources */,
+                220000000000000000000003 /* JianZhangApp.swift in Sources */,
+                220000000000000000000004 /* HomeView.swift in Sources */,
+                220000000000000000000005 /* EntryFormView.swift in Sources */,
+                220000000000000000000006 /* StatisticsView.swift in Sources */,
+                220000000000000000000007 /* BudgetView.swift in Sources */,
+                220000000000000000000008 /* SettingsView.swift in Sources */,
+            );
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+        550000000000000000000001 /* Debug */ = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                ALWAYS_SEARCH_USER_PATHS = NO;
+                CLANG_ANALYZER_NONNULL = YES;
+                CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+                CLANG_ENABLE_MODULES = YES;
+                CLANG_ENABLE_OBJC_ARC = YES;
+                CLANG_ENABLE_OBJC_WEAK = YES;
+                GCC_C_LANGUAGE_STANDARD = gnu17;
+                GCC_NO_COMMON_BLOCKS = YES;
+                IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+                MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+                MTL_FAST_MATH = YES;
+                ONLY_ACTIVE_ARCH = YES;
+                SDKROOT = iphoneos;
+                SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+                SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+            };
+            name = Debug;
+        };
+        550000000000000000000002 /* Release */ = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                ALWAYS_SEARCH_USER_PATHS = NO;
+                CLANG_ANALYZER_NONNULL = YES;
+                CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+                CLANG_ENABLE_MODULES = YES;
+                CLANG_ENABLE_OBJC_ARC = YES;
+                CLANG_ENABLE_OBJC_WEAK = YES;
+                ENABLE_NS_ASSERTIONS = NO;
+                GCC_C_LANGUAGE_STANDARD = gnu17;
+                GCC_NO_COMMON_BLOCKS = YES;
+                IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+                MTL_ENABLE_DEBUG_INFO = NO;
+                MTL_FAST_MATH = YES;
+                SDKROOT = iphoneos;
+                SWIFT_COMPILATION_MODE = wholemodule;
+                VALIDATE_PRODUCT = YES;
+            };
+            name = Release;
+        };
+        550000000000000000000003 /* Debug */ = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+                ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+                ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+                CODE_SIGN_STYLE = Automatic;
+                CURRENT_PROJECT_VERSION = 1;
+                DEVELOPMENT_TEAM = "";
+                ENABLE_PREVIEWS = YES;
+                GENERATE_INFOPLIST_FILE = YES;
+                INFOPLIST_KEY_CFBundleDisplayName = "简账";
+                INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
+                INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+                INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+                INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+                LD_RUNPATH_SEARCH_PATHS = (
+                    "$(inherited)",
+                    "@executable_path/Frameworks",
+                );
+                MARKETING_VERSION = 1.0;
+                PRODUCT_BUNDLE_IDENTIFIER = com.self.jianzhang;
+                PRODUCT_NAME = "$(TARGET_NAME)";
+                SWIFT_EMIT_LOC_STRINGS = YES;
+                SWIFT_VERSION = 5.0;
+                TARGETED_DEVICE_FAMILY = "1,2";
+            };
+            name = Debug;
+        };
+        550000000000000000000004 /* Release */ = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+                ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+                ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+                CODE_SIGN_STYLE = Automatic;
+                CURRENT_PROJECT_VERSION = 1;
+                DEVELOPMENT_TEAM = "";
+                ENABLE_PREVIEWS = YES;
+                GENERATE_INFOPLIST_FILE = YES;
+                INFOPLIST_KEY_CFBundleDisplayName = "简账";
+                INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
+                INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+                INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+                INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+                LD_RUNPATH_SEARCH_PATHS = (
+                    "$(inherited)",
+                    "@executable_path/Frameworks",
+                );
+                MARKETING_VERSION = 1.0;
+                PRODUCT_BUNDLE_IDENTIFIER = com.self.jianzhang;
+                PRODUCT_NAME = "$(TARGET_NAME)";
+                SWIFT_EMIT_LOC_STRINGS = YES;
+                SWIFT_VERSION = 5.0;
+                TARGETED_DEVICE_FAMILY = "1,2";
+            };
+            name = Release;
+        };
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+        660000000000000000000001 /* Build configuration list for PBXProject "JianZhang" */ = {
+            isa = XCConfigurationList;
+            buildConfigurations = (
+                550000000000000000000001 /* Debug */,
+                550000000000000000000002 /* Release */,
+            );
+            defaultConfigurationIsVisible = 0;
+            defaultConfigurationName = Release;
+        };
+        660000000000000000000002 /* Build configuration list for PBXNativeTarget "JianZhang" */ = {
+            isa = XCConfigurationList;
+            buildConfigurations = (
+                550000000000000000000003 /* Debug */,
+                550000000000000000000004 /* Release */,
+            );
+            defaultConfigurationIsVisible = 0;
+            defaultConfigurationName = Release;
+        };
+/* End XCConfigurationList section */
+    };
+    rootObject = 450000000000000000000001 /* Project object */;
+}
