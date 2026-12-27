@@ -131,7 +131,6 @@ struct HomeView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     header
                     summaryCard
-                    todayAllowanceCard
                     categoryChips
                     if showSearch {
                         searchField
@@ -287,7 +286,8 @@ struct HomeView: View {
     // MARK: - 月度摘要
 
     private var summaryCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        let ring = todayRing
+        return VStack(alignment: .leading, spacing: 12) {
             Text("本月支出")
                 .font(.k(13, .semibold))
                 .foregroundStyle(KTheme.textSecondary)
@@ -317,6 +317,65 @@ struct HomeView: View {
                         .foregroundStyle(KTheme.primary)
                 }
                 .buttonStyle(.plain)
+            }
+
+            Divider().background(KTheme.separator)
+
+            // 今日剩余额度：圆环紧挨着「今天还剩」金额
+            HStack(spacing: 14) {
+                ZStack {
+                    Circle()
+                        .stroke(KTheme.track, lineWidth: 9)
+                    if ring.hasBudget {
+                        Circle()
+                            .trim(from: 0, to: ring.progress)
+                            .stroke(ring.color, style: StrokeStyle(lineWidth: 9, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                            .animation(.easeOut(duration: 0.4), value: ring.progress)
+                    }
+                    VStack(spacing: 0) {
+                        Text(ring.hasBudget ? (ring.remaining >= 0 ? "今日" : "超支") : "未设")
+                            .font(.k(10, .semibold))
+                            .foregroundStyle(KTheme.textSecondary)
+                        Text(ring.hasBudget ? String(format: "%.0f%%", ring.progress * 100) : "预算")
+                            .font(.k(15, .heavy))
+                            .foregroundStyle(ring.hasBudget ? (ring.remaining >= 0 ? KTheme.textPrimary : KTheme.red) : KTheme.textSecondary)
+                            .monospacedDigit()
+                    }
+                }
+                .frame(width: 72, height: 72)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(ring.hasBudget ? (ring.remaining >= 0 ? "今天还剩" : "今天超支") : "今天剩余额度")
+                        .font(.k(12, .semibold))
+                        .foregroundStyle(KTheme.textSecondary)
+                    if ring.hasBudget {
+                        Text(ring.remaining >= 0 ? ring.remaining.currencyText : (-ring.remaining).currencyText)
+                            .font(.k(26, .heavy))
+                            .foregroundStyle(ring.remaining >= 0 ? KTheme.textPrimary : KTheme.red)
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                        Text("动态日预算 \(ring.allowance.currencyText) · 今日已花 \(todayExpense.currencyText)")
+                            .font(.k(11, .semibold))
+                            .foregroundStyle(KTheme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        Text("还没设置本月预算")
+                            .font(.k(16, .heavy))
+                            .foregroundStyle(KTheme.textPrimary)
+                        Text("点这里去设预算，开启每日额度 →")
+                            .font(.k(11, .semibold))
+                            .foregroundStyle(KTheme.primary)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .contentShape(Rectangle())
+            .onTapGesture {
+                if !ring.hasBudget {
+                    appState.selectedTab = .plan
+                }
             }
 
             Divider().background(KTheme.separator)
@@ -368,69 +427,6 @@ struct HomeView: View {
         let ratio = allowance > 0 ? todayExpense / allowance : (todayExpense > 0 ? 2 : 0)
         let color: Color = ratio > 1 ? KTheme.red : (ratio > 0.8 ? KTheme.orange : KTheme.primary)
         return (allowance, remaining, progress, color, true)
-    }
-
-    private var todayAllowanceCard: some View {
-        let ring = todayRing
-        return HStack(spacing: 16) {
-            ZStack {
-                Circle()
-                    .stroke(KTheme.track, lineWidth: 10)
-                if ring.hasBudget {
-                    Circle()
-                        .trim(from: 0, to: ring.progress)
-                        .stroke(ring.color, style: StrokeStyle(lineWidth: 10, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                        .animation(.easeOut(duration: 0.4), value: ring.progress)
-                }
-                VStack(spacing: 0) {
-                    Text(ring.hasBudget ? (ring.remaining >= 0 ? "剩余" : "超支") : "未设")
-                        .font(.k(10, .semibold))
-                        .foregroundStyle(KTheme.textSecondary)
-                    Text(ring.hasBudget ? "¥" + shortNumber(abs(ring.remaining)) : "预算")
-                        .font(.k(16, .heavy))
-                        .foregroundStyle(ring.hasBudget ? (ring.remaining >= 0 ? KTheme.textPrimary : KTheme.red) : KTheme.textSecondary)
-                        .monospacedDigit()
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                }
-                .padding(.horizontal, 4)
-            }
-            .frame(width: 86, height: 86)
-
-            VStack(alignment: .leading, spacing: 5) {
-                Text("今天剩余额度")
-                    .font(.k(13, .semibold))
-                    .foregroundStyle(KTheme.textSecondary)
-                if ring.hasBudget {
-                    Text(ring.remaining >= 0 ? ring.remaining.currencyText : "超支 " + (-ring.remaining).currencyText)
-                        .font(.k(26, .heavy))
-                        .foregroundStyle(ring.remaining >= 0 ? KTheme.textPrimary : KTheme.red)
-                        .monospacedDigit()
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                    Text("动态日预算 \(ring.allowance.currencyText) · 今日已花 \(todayExpense.currencyText)")
-                        .font(.k(12, .semibold))
-                        .foregroundStyle(KTheme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    Text("还没设置本月预算")
-                        .font(.k(18, .heavy))
-                        .foregroundStyle(KTheme.textPrimary)
-                    Text("点这里去设预算，开启每日额度 →")
-                        .font(.k(12, .semibold))
-                        .foregroundStyle(KTheme.primary)
-                }
-            }
-            Spacer(minLength: 0)
-        }
-        .kCard()
-        .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .onTapGesture {
-            if !ring.hasBudget {
-                appState.selectedTab = .plan
-            }
-        }
     }
 
     // MARK: - 底部聊天式输入条

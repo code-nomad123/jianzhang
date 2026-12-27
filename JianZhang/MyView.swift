@@ -223,7 +223,7 @@ struct MyView: View {
                     .font(.k(15, .bold))
                     .foregroundStyle(KTheme.textPrimary)
                 Spacer()
-                Text("v1.9")
+                Text("v1.10")
                     .font(.k(12, .semibold))
                     .foregroundStyle(KTheme.textSecondary)
             }
