@@ -14,10 +14,10 @@ enum IntentRecordType: String, AppEnum {
     }
 }
 
-/// 「快捷指令」里的“记一笔（简账）”：打开简账并预填金额、分类、备注，确认后保存
+/// 「快捷指令」里的“记一笔（猪猪简账）”：打开猪猪简账并预填金额、分类、备注，确认后保存
 struct QuickRecordIntent: AppIntent {
     static var title: LocalizedStringResource = "记一笔"
-    static var description = IntentDescription("打开简账并预填一笔支出或收入，确认后保存")
+    static var description = IntentDescription("打开猪猪简账并预填一笔支出或收入，确认后保存")
 
     @Parameter(title: "金额", description: "例如 25")
     var amount: Double
@@ -43,14 +43,14 @@ struct QuickRecordIntent: AppIntent {
            let json = String(data: data, encoding: .utf8) {
             UserDefaults.standard.set(json, forKey: "pendingRecordJSON")
         }
-        return .result(dialog: "已打开简账，请确认金额后点「保存」")
+        return .result(dialog: "已打开猪猪简账，请确认金额后点「保存」")
     }
 }
 
-/// 「快捷指令」里的“打开简账记一笔”
+/// 「快捷指令」里的“打开猪猪简账记一笔”
 struct OpenRecordIntent: AppIntent {
-    static var title: LocalizedStringResource = "打开简账记一笔"
-    static var description = IntentDescription("打开简账并进入记账页")
+    static var title: LocalizedStringResource = "打开猪猪简账记一笔"
+    static var description = IntentDescription("打开猪猪简账并进入记账页")
     static var openAppWhenRun: Bool = true
 
     @MainActor

@@ -150,7 +150,7 @@ struct MyView: View {
             NavigationLink {
                 AssistantView()
             } label: {
-                toolRow(icon: "🤖", title: "简账助手", subtitle: "本地问答，问花费、预算和目标")
+                toolRow(icon: "🤖", title: "猪猪助手", subtitle: "本地问答，问花费、预算和目标")
             }
             .buttonStyle(.plain)
 
@@ -219,11 +219,11 @@ struct MyView: View {
     private var aboutCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("关于简账")
+                Text("关于猪猪简账")
                     .font(.k(15, .bold))
                     .foregroundStyle(KTheme.textPrimary)
                 Spacer()
-                Text("v1.3")
+                Text("v1.4")
                     .font(.k(12, .semibold))
                     .foregroundStyle(KTheme.textSecondary)
             }

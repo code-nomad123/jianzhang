@@ -30,14 +30,14 @@ final class SpeechRecognizer: ObservableObject {
                 guard let self else { return }
                 guard authStatus == .authorized else {
                     self.status = ""
-                    self.errorMessage = "没有语音识别权限。请到 设置 → 隐私与安全性 → 语音识别 打开「简账」。"
+                    self.errorMessage = "没有语音识别权限。请到 设置 → 隐私与安全性 → 语音识别 打开「猪猪简账」。"
                     return
                 }
                 AVAudioApplication.requestRecordPermission { granted in
                     DispatchQueue.main.async {
                         guard granted else {
                             self.status = ""
-                            self.errorMessage = "没有麦克风权限。请到 设置 → 隐私与安全性 → 麦克风 打开「简账」。"
+                            self.errorMessage = "没有麦克风权限。请到 设置 → 隐私与安全性 → 麦克风 打开「猪猪简账」。"
                             return
                         }
                         self.beginRecording()

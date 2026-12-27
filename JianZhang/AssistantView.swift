@@ -19,7 +19,7 @@ struct AssistantView: View {
     @State private var messages: [ChatMessage] = [
         ChatMessage(
             isUser: false,
-            text: "你好，我是简账助手 👋 我会在本机根据你的流水回答消费问题，比如「这个月花了多少」「本月预算还剩多少」「餐饮花了多少」。不联网，也不上传数据。"
+            text: "你好，我是猪猪助手 👋 我会在本机根据你的流水回答消费问题，比如「这个月花了多少」「本月预算还剩多少」「餐饮花了多少」。不联网，也不上传数据。"
         )
     ]
 
@@ -80,7 +80,7 @@ struct AssistantView: View {
             .scrollIndicators(.hidden)
 
             HStack(spacing: 8) {
-                TextField("问问简账…", text: $input, axis: .vertical)
+                TextField("问问猪猪…", text: $input, axis: .vertical)
                     .font(.k(15))
                     .lineLimit(1...3)
                     .padding(.horizontal, 14)
@@ -104,7 +104,7 @@ struct AssistantView: View {
             .background(AppBackground().ignoresSafeArea())
         }
         .background(AppBackground())
-        .navigationTitle("简账助手")
+        .navigationTitle("猪猪助手")
         .navigationBarTitleDisplayMode(.inline)
     }
 

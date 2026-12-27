@@ -101,7 +101,7 @@ struct ExportView: View {
             isPresented: $showExporter,
             document: CSVDocument(text: csvText),
             contentType: .commaSeparatedText,
-            defaultFilename: "简账流水"
+            defaultFilename: "猪猪简账流水"
         ) { _ in }
     }
 }

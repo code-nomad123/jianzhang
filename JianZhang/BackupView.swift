@@ -385,7 +385,7 @@ struct BackupView: View {
     @State private var exportDate = Date()
 
     private var exportName: String {
-        "简账备份-" + exportDate.formatted(.dateTime.year().month().day().hour().minute())
+        "猪猪简账备份-" + exportDate.formatted(.dateTime.year().month().day().hour().minute())
     }
 
     var body: some View {
