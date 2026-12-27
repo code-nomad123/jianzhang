@@ -129,7 +129,7 @@ struct RootView: View {
         .overlay(alignment: .bottom) {
             if let message = appState.toast {
                 KToastView(text: message.text)
-                    .padding(.bottom, 104)
+                    .padding(.bottom, appState.selectedTab == .home ? 168 : 104)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }

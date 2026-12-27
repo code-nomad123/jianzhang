@@ -34,6 +34,8 @@ struct HomeView: View {
     @State private var quickInputSeed = ""
     @State private var pendingVoiceText: String? = nil
     @State private var pendingOCR: RecordContext? = nil
+    @State private var chatText = ""
+    @FocusState private var chatFocused: Bool
 
     private var currentBook: Book? {
         resolveCurrentBook(books, appState.selectedBookUID)
@@ -124,37 +126,80 @@ struct HomeView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                header
-                summaryCard
-                quickInputBar
-                categoryChips
-                if showSearch {
-                    searchField
-                }
-                if dayGroups.isEmpty {
-                    KEmptyState(
-                        icon: "🧾",
-                        text: searchText.isEmpty ? "还没有流水，点 ＋ 记下第一笔" : "没有找到匹配的流水"
-                    )
-                } else {
-                    ForEach(dayGroups) { group in
-                        DayCard(
-                            group: group,
-                            onTap: { entry in appState.openRecord(RecordContext(entry: entry)) },
-                            onDelete: { entry in delete(entry) }
-                        )
+        List {
+            Section {
+                VStack(alignment: .leading, spacing: 14) {
+                    header
+                    summaryCard
+                    categoryChips
+                    if showSearch {
+                        searchField
                     }
                 }
-                journalCard
+                .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 6)
-            .padding(.bottom, 20)
+
+            if dayGroups.isEmpty {
+                Section {
+                    KEmptyState(
+                        icon: "🧾",
+                        text: searchText.isEmpty ? "还没有流水，在下面说一句记下第一笔" : "没有找到匹配的流水"
+                    )
+                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                }
+            } else {
+                ForEach(dayGroups) { group in
+                    Section {
+                        ForEach(group.entries) { entry in
+                            Button {
+                                appState.openRecord(RecordContext(entry: entry))
+                            } label: {
+                                HomeEntryRow(entry: entry)
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 12)
+                                    .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                                    .kGlass(RoundedRectangle(cornerRadius: 20, style: .continuous), interactive: true)
+                            }
+                            .buttonStyle(.plain)
+                            .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button(role: .destructive) {
+                                    delete(entry)
+                                } label: {
+                                    Label("删除", systemImage: "trash")
+                                }
+                            }
+                        }
+                    } header: {
+                        dayHeader(group)
+                    }
+                }
+            }
+
+            Section {
+                journalCard
+                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            }
         }
-        .scrollDismissesKeyboard(.immediately)
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .environment(\.defaultMinListRowHeight, 0)
+        .scrollDismissesKeyboard(.interactively)
         .scrollIndicators(.hidden)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            chatBar
+                .padding(.horizontal, 16)
+                .padding(.top, 6)
+                .padding(.bottom, 6)
+        }
         .sheet(isPresented: $showQuickInput, onDismiss: {
             quickInputSeed = ""
         }) {
@@ -214,7 +259,7 @@ struct HomeView: View {
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(KTheme.textPrimary)
                         .frame(width: 36, height: 36)
-                        .background(Color.white.opacity(0.75), in: Circle())
+                        .kGlass(Circle(), interactive: true)
                 }
                 .buttonStyle(.plain)
             }
@@ -235,7 +280,7 @@ struct HomeView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .background(Color.white, in: Capsule())
+        .kGlass(Capsule())
     }
 
     // MARK: - 月度摘要
@@ -299,62 +344,114 @@ struct HomeView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    // MARK: - 极速输入条
+    // MARK: - 底部聊天式输入条
 
-    private var quickInputBar: some View {
-        HStack(spacing: 8) {
-            Button {
-                quickInputSeed = ""
-                showQuickInput = true
-            } label: {
-                HStack(spacing: 8) {
-                    Text("✨").font(.k(14))
-                    Text("说一句或记一笔…")
-                        .font(.k(14))
-                        .foregroundStyle(KTheme.textSecondary)
-                        .lineLimit(1)
-                    Spacer(minLength: 0)
+    private var chatBar: some View {
+        HStack(alignment: .bottom, spacing: 8) {
+            Menu {
+                Button {
+                    appState.openRecord()
+                } label: {
+                    Label("完整记一笔", systemImage: "square.and.pencil")
                 }
-            }
-            .buttonStyle(.plain)
-
-            Button {
-                showVoice = true
-            } label: {
-                Image(systemName: "mic.fill")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(KTheme.textPrimary)
-                    .frame(width: 34, height: 34)
-                    .background(KTheme.chipBg, in: Circle())
-            }
-            .buttonStyle(.plain)
-
-            Button {
-                showOCR = true
-            } label: {
-                Image(systemName: "text.viewfinder")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(KTheme.textPrimary)
-                    .frame(width: 34, height: 34)
-                    .background(KTheme.chipBg, in: Circle())
-            }
-            .buttonStyle(.plain)
-
-            Button {
-                appState.openRecord()
+                Button {
+                    showOCR = true
+                } label: {
+                    Label("拍照 / 相册识别", systemImage: "text.viewfinder")
+                }
+                Button {
+                    quickInputSeed = ""
+                    showQuickInput = true
+                } label: {
+                    Label("一句话预览", systemImage: "sparkles")
+                }
             } label: {
                 Image(systemName: "plus")
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(Color.white)
-                    .frame(width: 34, height: 34)
-                    .background(KTheme.primary, in: Circle())
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(KTheme.textPrimary)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Circle())
+                    .kGlass(Circle(), interactive: true)
             }
             .buttonStyle(.plain)
+
+            HStack(alignment: .bottom, spacing: 6) {
+                TextField("说一句，比如「午饭 25」", text: $chatText)
+                    .font(.k(15))
+                    .focused($chatFocused)
+                    .submitLabel(.send)
+                    .onSubmit { submitChat() }
+                    .padding(.leading, 16)
+                    .padding(.vertical, 12)
+
+                if chatText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Button {
+                        chatFocused = false
+                        showVoice = true
+                    } label: {
+                        Image(systemName: "mic.fill")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(KTheme.textPrimary)
+                            .frame(width: 36, height: 36)
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.trailing, 8)
+                    .padding(.bottom, 6)
+                } else {
+                    Button {
+                        submitChat()
+                    } label: {
+                        Image(systemName: "arrow.up")
+                            .font(.system(size: 16, weight: .heavy))
+                            .foregroundStyle(Color.white)
+                            .frame(width: 34, height: 34)
+                            .background(
+                                LinearGradient(colors: [KTheme.primary, KTheme.primaryDeep], startPoint: .topLeading, endPoint: .bottomTrailing),
+                                in: Circle()
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.trailing, 8)
+                    .padding(.bottom, 7)
+                }
+            }
+            .kGlass(Capsule(), interactive: true)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .background(Color.white, in: Capsule())
-        .shadow(color: Color.black.opacity(0.05), radius: 12, x: 0, y: 6)
+    }
+
+    private func submitChat() {
+        let trimmed = chatText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        let records = LocalParser.parse(trimmed, categories: categories, accounts: accounts, defaultKind: .expense)
+        guard !records.isEmpty else {
+            appState.showToast("没识别到金额，试试「午饭 25 微信」")
+            return
+        }
+        autoSave(records)
+        chatText = ""
+    }
+
+    private func dayHeader(_ group: DayGroup) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(group.day.dayTitle)
+                .font(.k(13, .bold))
+                .foregroundStyle(KTheme.textPrimary)
+            Spacer()
+            if group.expenseTotal > 0 {
+                Text("支出 " + group.expenseTotal.currencyText)
+                    .font(.k(11, .semibold))
+                    .foregroundStyle(KTheme.textSecondary)
+            }
+            if group.incomeTotal > 0 {
+                Text("收入 " + group.incomeTotal.currencyText)
+                    .font(.k(11, .semibold))
+                    .foregroundStyle(KTheme.primary)
+            }
+        }
+        .textCase(nil)
+        .padding(.horizontal, 8)
+        .padding(.top, 4)
     }
 
     // MARK: - 常用分类
@@ -456,59 +553,6 @@ struct HomeView: View {
         }
         try? modelContext.save()
         appState.showToast("已删除")
-    }
-}
-
-// MARK: - 按日卡片
-
-struct DayCard: View {
-    let group: DayGroup
-    let onTap: (LedgerEntry) -> Void
-    let onDelete: (LedgerEntry) -> Void
-
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Text(group.day.dayTitle)
-                    .font(.k(13, .bold))
-                    .foregroundStyle(KTheme.textPrimary)
-                Spacer()
-                if group.expenseTotal > 0 {
-                    Text("支出 " + group.expenseTotal.currencyText)
-                        .font(.k(11, .semibold))
-                        .foregroundStyle(KTheme.textSecondary)
-                }
-                if group.incomeTotal > 0 {
-                    Text("收入 " + group.incomeTotal.currencyText)
-                        .font(.k(11, .semibold))
-                        .foregroundStyle(KTheme.primary)
-                }
-            }
-            .padding(.bottom, 8)
-
-            ForEach(Array(group.entries.enumerated()), id: \.element.id) { pair in
-                Button {
-                    onTap(pair.element)
-                } label: {
-                    HomeEntryRow(entry: pair.element)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .contextMenu {
-                    Button(role: .destructive) {
-                        onDelete(pair.element)
-                    } label: {
-                        Label("删除", systemImage: "trash")
-                    }
-                }
-                if pair.offset < group.entries.count - 1 {
-                    Divider()
-                        .background(KTheme.separator)
-                        .padding(.vertical, 8)
-                }
-            }
-        }
-        .kCard(padding: 14, radius: 20)
     }
 }
 

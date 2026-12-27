@@ -116,7 +116,7 @@ struct PlanView: View {
                         .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(KTheme.textPrimary)
                         .frame(width: 34, height: 34)
-                        .background(Color.white.opacity(0.75), in: Circle())
+                        .kGlass(Circle(), interactive: true)
                 }
                 .buttonStyle(.plain)
 
@@ -132,7 +132,7 @@ struct PlanView: View {
                         .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(canGoNext ? KTheme.textPrimary : KTheme.textSecondary.opacity(0.35))
                         .frame(width: 34, height: 34)
-                        .background(Color.white.opacity(0.75), in: Circle())
+                        .kGlass(Circle(), interactive: true)
                 }
                 .buttonStyle(.plain)
                 .disabled(!canGoNext)

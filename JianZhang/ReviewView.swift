@@ -347,7 +347,7 @@ struct ReviewView: View {
                         .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(KTheme.textPrimary)
                         .frame(width: 34, height: 34)
-                        .background(Color.white.opacity(0.75), in: Circle())
+                        .kGlass(Circle(), interactive: true)
                 }
                 .buttonStyle(.plain)
 
@@ -364,7 +364,7 @@ struct ReviewView: View {
                         .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(canGoForward ? KTheme.textPrimary : KTheme.textSecondary.opacity(0.4))
                         .frame(width: 34, height: 34)
-                        .background(Color.white.opacity(0.75), in: Circle())
+                        .kGlass(Circle(), interactive: true)
                 }
                 .buttonStyle(.plain)
                 .disabled(!canGoForward)

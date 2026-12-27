@@ -12,7 +12,7 @@ struct KCategoryIcon: View {
         Text(icon)
             .font(.system(size: size * 0.5))
             .frame(width: size, height: size)
-            .background(Color(hex: colorHex).opacity(0.16), in: RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
+            .kGlass(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous), tint: Color(hex: colorHex).opacity(0.4))
     }
 }
 
@@ -36,7 +36,7 @@ struct KChip: View {
         .foregroundStyle(selected ? tint : KTheme.textPrimary.opacity(0.85))
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(selected ? tint.opacity(0.12) : KTheme.chipBg, in: Capsule())
+        .kGlass(Capsule(), tint: selected ? tint.opacity(0.45) : nil, interactive: true)
     }
 }
 
@@ -70,7 +70,7 @@ struct KPillSegmented<T: Hashable>: View {
             }
         }
         .padding(3)
-        .background(Color.white.opacity(0.75), in: Capsule())
+        .kGlass(Capsule())
     }
 }
 
@@ -157,7 +157,7 @@ struct KKeypad: View {
                             .font(.system(size: 20, weight: .semibold))
                             .foregroundStyle(KTheme.textPrimary)
                             .frame(width: kw, height: keyH)
-                            .background(Color.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .kGlass(RoundedRectangle(cornerRadius: 16, style: .continuous), interactive: true)
                     }
                     .buttonStyle(.plain)
                 }
@@ -178,7 +178,7 @@ struct KKeypad: View {
                             .font(.k(26, .bold))
                             .foregroundStyle(KTheme.textPrimary)
                             .frame(width: kw, height: keyH)
-                            .background(Color.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .kGlass(RoundedRectangle(cornerRadius: 16, style: .continuous), interactive: true)
                     }
                     .buttonStyle(.plain)
                 }
@@ -191,7 +191,7 @@ struct KKeypad: View {
                             .font(.k(18, .bold))
                             .foregroundStyle(Color.white)
                             .frame(width: kw * 3 + gap * 2, height: keyH)
-                            .background(saveEnabled ? KTheme.primary : KTheme.primary.opacity(0.35), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .kGlass(RoundedRectangle(cornerRadius: 16, style: .continuous), tint: saveEnabled ? KTheme.primary : Color.gray.opacity(0.4), interactive: true)
                     }
                     .buttonStyle(.plain)
                     .disabled(!saveEnabled)
@@ -209,7 +209,7 @@ struct KKeypad: View {
                 .font(.k(digit.count > 1 ? 20 : 24, .bold))
                 .foregroundStyle(KTheme.textPrimary)
                 .frame(width: width, height: keyH)
-                .background(Color.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .kGlass(RoundedRectangle(cornerRadius: 16, style: .continuous), interactive: true)
         }
         .buttonStyle(.plain)
     }
@@ -239,11 +239,7 @@ struct KTabBar: View {
                     .font(.system(size: 22, weight: .bold))
                     .foregroundStyle(Color.white)
                     .frame(width: 52, height: 52)
-                    .background(
-                        LinearGradient(colors: [KTheme.primary, KTheme.primaryDeep], startPoint: .topLeading, endPoint: .bottomTrailing),
-                        in: Circle()
-                    )
-                    .shadow(color: KTheme.primary.opacity(0.35), radius: 10, x: 0, y: 6)
+                    .kGlass(Circle(), tint: KTheme.primary, interactive: true)
             }
             .buttonStyle(.plain)
             .frame(maxWidth: .infinity)
@@ -252,8 +248,7 @@ struct KTabBar: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
-        .background(Color.white, in: Capsule())
-        .shadow(color: Color.black.opacity(0.08), radius: 18, x: 0, y: 8)
+        .kGlass(Capsule())
         .padding(.horizontal, 22)
         .padding(.bottom, 6)
     }
@@ -286,7 +281,7 @@ struct KToastView: View {
             .foregroundStyle(Color.white)
             .padding(.horizontal, 18)
             .padding(.vertical, 10)
-            .background(Color.black.opacity(0.82), in: Capsule())
+            .kGlass(Capsule(), tint: Color.black.opacity(0.5))
     }
 }
 
@@ -343,7 +338,7 @@ struct BookSwitchMenu: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .background(Color.white.opacity(0.75), in: Capsule())
+            .kGlass(Capsule(), interactive: true)
         }
     }
 }

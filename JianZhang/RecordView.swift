@@ -187,7 +187,7 @@ struct RecordView: View {
                     .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(KTheme.textPrimary)
                     .frame(width: 36, height: 36)
-                    .background(Color.white.opacity(0.75), in: Circle())
+                    .kGlass(Circle(), interactive: true)
             }
             .buttonStyle(.plain)
 
@@ -206,7 +206,7 @@ struct RecordView: View {
                         .foregroundStyle(KTheme.red)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
-                        .background(Color.white.opacity(0.75), in: Capsule())
+                        .kGlass(Capsule(), interactive: true)
                 }
                 .buttonStyle(.plain)
             } else {
@@ -218,7 +218,7 @@ struct RecordView: View {
                 .foregroundStyle(KTheme.textSecondary)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
-                .background(Color.white.opacity(0.75), in: Capsule())
+                .kGlass(Capsule(), interactive: true)
             }
         }
         .padding(.horizontal, 16)
