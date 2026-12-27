@@ -101,10 +101,11 @@ final class AppState: ObservableObject {
 struct RootView: View {
     @Environment(\.modelContext) private var context
     @StateObject private var appState = AppState()
+    @State private var keyboardVisible = false
     @Query(sort: \Book.sortOrder) private var books: [Book]
 
     var body: some View {
-        ZStack {
+        ZStack(alignment: .bottom) {
             AppBackground()
             Group {
                 switch appState.selectedTab {
@@ -120,10 +121,14 @@ struct RootView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .safeAreaInset(edge: .bottom) {
-                KTabBar(selected: $appState.selectedTab) {
-                    appState.openRecord()
-                }
+                // 只给内容预留底栏高度，底栏放在 ZStack 覆盖层里，不再随子页面的安全区变化而移位
+                Color.clear.frame(height: keyboardVisible ? 0 : 64)
             }
+
+            KTabBar(selected: $appState.selectedTab) {
+                appState.openRecord()
+            }
+            .ignoresSafeArea(.keyboard, edges: .bottom)
         }
         .environmentObject(appState)
         .overlay(alignment: .bottom) {
@@ -131,9 +136,16 @@ struct RootView: View {
                 KToastView(text: message.text)
                     .padding(.bottom, appState.selectedTab == .home ? 168 : 104)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .allowsHitTesting(false)
             }
         }
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: appState.toast)
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            keyboardVisible = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            keyboardVisible = false
+        }
         .fullScreenCover(item: $appState.recordContext) { record in
             RecordView(context: record)
                 .environmentObject(appState)

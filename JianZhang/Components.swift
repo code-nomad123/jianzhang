@@ -12,7 +12,7 @@ struct KCategoryIcon: View {
         Text(icon)
             .font(.system(size: size * 0.5))
             .frame(width: size, height: size)
-            .kGlass(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous), tint: Color(hex: colorHex).opacity(0.4))
+            .kGlassSoft(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous), tint: Color(hex: colorHex).opacity(0.4))
     }
 }
 
@@ -36,7 +36,7 @@ struct KChip: View {
         .foregroundStyle(selected ? tint : KTheme.textPrimary.opacity(0.85))
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .kGlass(Capsule(), tint: selected ? tint.opacity(0.45) : nil, interactive: true)
+        .kGlassSoft(Capsule(), tint: selected ? tint.opacity(0.45) : nil)
     }
 }
 
@@ -157,7 +157,7 @@ struct KKeypad: View {
                             .font(.system(size: 20, weight: .semibold))
                             .foregroundStyle(KTheme.textPrimary)
                             .frame(width: kw, height: keyH)
-                            .kGlass(RoundedRectangle(cornerRadius: 16, style: .continuous), interactive: true)
+                            .kGlassSoft(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     }
                     .buttonStyle(.plain)
                 }
@@ -178,7 +178,7 @@ struct KKeypad: View {
                             .font(.k(26, .bold))
                             .foregroundStyle(KTheme.textPrimary)
                             .frame(width: kw, height: keyH)
-                            .kGlass(RoundedRectangle(cornerRadius: 16, style: .continuous), interactive: true)
+                            .kGlassSoft(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     }
                     .buttonStyle(.plain)
                 }
@@ -209,7 +209,7 @@ struct KKeypad: View {
                 .font(.k(digit.count > 1 ? 20 : 24, .bold))
                 .foregroundStyle(KTheme.textPrimary)
                 .frame(width: width, height: keyH)
-                .kGlass(RoundedRectangle(cornerRadius: 16, style: .continuous), interactive: true)
+                .kGlassSoft(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -264,9 +264,11 @@ struct KTabBar: View {
                     .font(.k(10, .semibold))
             }
             .foregroundStyle(selected == item.0 ? KTheme.primary : KTheme.textSecondary)
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, minHeight: 46)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .frame(maxWidth: .infinity)
     }
 }
 

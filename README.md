@@ -6,7 +6,7 @@
 - 最低系统：iOS 17.0
 - 工程：`JianZhang.xcodeproj`，一个 target `JianZhang`，Bundle ID `com.self.jianzhang`，桌面显示名「猪猪简账」（v1.4 起），图标为粉猪存钱罐
 
-## 功能（v1.7）
+## 功能（v1.8）
 
 | 模块 | 内容 |
 | --- | --- |

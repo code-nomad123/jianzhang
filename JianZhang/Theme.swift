@@ -94,6 +94,27 @@ extension View {
             .shadow(color: Color.black.opacity(0.08), radius: 14, x: 0, y: 6)
     }
 
+    /// 列表行等大量重复元素用的轻量玻璃：外观接近，但不做实时折射，滚动更稳
+    func kGlassSoft<S: Shape>(_ shape: S, tint: Color? = nil) -> some View {
+        self
+            .background {
+                shape
+                    .fill(.ultraThinMaterial)
+                    .overlay { shape.fill((tint ?? Color.white).opacity(tint == nil ? 0.38 : 0.5)) }
+                    .overlay {
+                        shape.stroke(
+                            LinearGradient(
+                                colors: [Color.white.opacity(0.95), Color.white.opacity(0.25)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 1
+                        )
+                    }
+            }
+            .shadow(color: Color.black.opacity(0.06), radius: 10, x: 0, y: 5)
+    }
+
     func kCard(padding: CGFloat = 18, radius: CGFloat = 24) -> some View {
         self
             .padding(padding)

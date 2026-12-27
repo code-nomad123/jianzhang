@@ -162,7 +162,7 @@ struct HomeView: View {
                                     .padding(.horizontal, 14)
                                     .padding(.vertical, 12)
                                     .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                                    .kGlass(RoundedRectangle(cornerRadius: 20, style: .continuous), interactive: true)
+                                    .kGlassSoft(RoundedRectangle(cornerRadius: 20, style: .continuous))
                             }
                             .buttonStyle(.plain)
                             .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
