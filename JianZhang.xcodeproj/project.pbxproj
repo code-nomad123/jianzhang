@@ -27,9 +27,10 @@
         220000000000000000000018 /* ImportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000018 /* ImportView.swift */; };
         220000000000000000000019 /* BackupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000019 /* BackupView.swift */; };
         220000000000000000000020 /* AssistantView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000020 /* AssistantView.swift */; };
-        220000000000000000000021 /* VoiceRecordView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000021 /* VoiceRecordView.swift */; };
-        220000000000000000000022 /* OCRRecordView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000022 /* OCRRecordView.swift */; };
-        220000000000000000000023 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000023 /* SettingsView.swift */; };
+        220000000000000000000021 /* ChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000021 /* ChatView.swift */; };
+        220000000000000000000022 /* VoiceRecordView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000022 /* VoiceRecordView.swift */; };
+        220000000000000000000023 /* OCRRecordView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000023 /* OCRRecordView.swift */; };
+        220000000000000000000024 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000024 /* SettingsView.swift */; };
         220000000000000000000099 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000099 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
@@ -54,9 +55,10 @@
         110000000000000000000018 /* ImportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportView.swift; sourceTree = "<group>"; };
         110000000000000000000019 /* BackupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupView.swift; sourceTree = "<group>"; };
         110000000000000000000020 /* AssistantView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantView.swift; sourceTree = "<group>"; };
-        110000000000000000000021 /* VoiceRecordView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceRecordView.swift; sourceTree = "<group>"; };
-        110000000000000000000022 /* OCRRecordView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRRecordView.swift; sourceTree = "<group>"; };
-        110000000000000000000023 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+        110000000000000000000021 /* ChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatView.swift; sourceTree = "<group>"; };
+        110000000000000000000022 /* VoiceRecordView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceRecordView.swift; sourceTree = "<group>"; };
+        110000000000000000000023 /* OCRRecordView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRRecordView.swift; sourceTree = "<group>"; };
+        110000000000000000000024 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
         110000000000000000000099 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
         EF0000000000000000000001 /* JianZhang.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = JianZhang.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -111,9 +113,10 @@
                 110000000000000000000018 /* ImportView.swift */,
                 110000000000000000000019 /* BackupView.swift */,
                 110000000000000000000020 /* AssistantView.swift */,
-                110000000000000000000021 /* VoiceRecordView.swift */,
-                110000000000000000000022 /* OCRRecordView.swift */,
-                110000000000000000000023 /* SettingsView.swift */,
+                110000000000000000000021 /* ChatView.swift */,
+                110000000000000000000022 /* VoiceRecordView.swift */,
+                110000000000000000000023 /* OCRRecordView.swift */,
+                110000000000000000000024 /* SettingsView.swift */,
                 110000000000000000000099 /* Assets.xcassets */,
             );
             path = JianZhang;
@@ -209,9 +212,10 @@
                 220000000000000000000018 /* ImportView.swift in Sources */,
                 220000000000000000000019 /* BackupView.swift in Sources */,
                 220000000000000000000020 /* AssistantView.swift in Sources */,
-                220000000000000000000021 /* VoiceRecordView.swift in Sources */,
-                220000000000000000000022 /* OCRRecordView.swift in Sources */,
-                220000000000000000000023 /* SettingsView.swift in Sources */,
+                220000000000000000000021 /* ChatView.swift in Sources */,
+                220000000000000000000022 /* VoiceRecordView.swift in Sources */,
+                220000000000000000000023 /* OCRRecordView.swift in Sources */,
+                220000000000000000000024 /* SettingsView.swift in Sources */,
             );
             runOnlyForDeploymentPostprocessing = 0;
         };
@@ -267,7 +271,7 @@
                 ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
                 ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
                 CODE_SIGN_STYLE = Automatic;
-                CURRENT_PROJECT_VERSION = 11;
+                CURRENT_PROJECT_VERSION = 12;
                 DEVELOPMENT_TEAM = "";
                 ENABLE_PREVIEWS = YES;
                 GENERATE_INFOPLIST_FILE = YES;
@@ -283,7 +287,7 @@
                     "$(inherited)",
                     "@executable_path/Frameworks",
                 );
-                MARKETING_VERSION = 1.10;
+                MARKETING_VERSION = 1.11;
                 PRODUCT_BUNDLE_IDENTIFIER = com.self.jianzhang;
                 PRODUCT_NAME = "$(TARGET_NAME)";
                 SWIFT_EMIT_LOC_STRINGS = YES;
@@ -299,7 +303,7 @@
                 ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
                 ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
                 CODE_SIGN_STYLE = Automatic;
-                CURRENT_PROJECT_VERSION = 11;
+                CURRENT_PROJECT_VERSION = 12;
                 DEVELOPMENT_TEAM = "";
                 ENABLE_PREVIEWS = YES;
                 GENERATE_INFOPLIST_FILE = YES;
@@ -315,7 +319,7 @@
                     "$(inherited)",
                     "@executable_path/Frameworks",
                 );
-                MARKETING_VERSION = 1.10;
+                MARKETING_VERSION = 1.11;
                 PRODUCT_BUNDLE_IDENTIFIER = com.self.jianzhang;
                 PRODUCT_NAME = "$(TARGET_NAME)";
                 SWIFT_EMIT_LOC_STRINGS = YES;

@@ -250,6 +250,16 @@ struct HomeView: View {
                 BookSwitchMenu()
                 Spacer()
                 Button {
+                    appState.openChat()
+                } label: {
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(KTheme.textPrimary)
+                        .frame(width: 36, height: 36)
+                        .kGlass(Circle(), interactive: true)
+                }
+                .buttonStyle(.plain)
+                Button {
                     withAnimation(.easeInOut(duration: 0.2)) {
                         showSearch.toggle()
                         if !showSearch { searchText = "" }
@@ -325,25 +335,30 @@ struct HomeView: View {
             HStack(spacing: 14) {
                 ZStack {
                     Circle()
-                        .stroke(KTheme.track, lineWidth: 9)
-                    if ring.hasBudget {
+                        .stroke(Color(hex: "#E9E7F8"), lineWidth: 8)
+                    if ring.hasBudget && ring.progress > 0 {
                         Circle()
                             .trim(from: 0, to: ring.progress)
-                            .stroke(ring.color, style: StrokeStyle(lineWidth: 9, lineCap: .round))
+                            .stroke(ringGradient, style: StrokeStyle(lineWidth: 8, lineCap: .round))
                             .rotationEffect(.degrees(-90))
                             .animation(.easeOut(duration: 0.4), value: ring.progress)
                     }
-                    VStack(spacing: 0) {
-                        Text(ring.hasBudget ? (ring.remaining >= 0 ? "今日" : "超支") : "未设")
-                            .font(.k(10, .semibold))
+                    VStack(spacing: 1) {
+                        Text(ring.hasBudget ? (ring.remaining >= 0 ? "今日可用" : "今日超支") : "今日可用")
+                            .font(.k(9, .semibold))
                             .foregroundStyle(KTheme.textSecondary)
-                        Text(ring.hasBudget ? String(format: "%.0f%%", ring.progress * 100) : "预算")
-                            .font(.k(15, .heavy))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                        Text(ring.hasBudget ? ringAmountText(abs(ring.remaining)) : "--")
+                            .font(.k(16, .heavy))
                             .foregroundStyle(ring.hasBudget ? (ring.remaining >= 0 ? KTheme.textPrimary : KTheme.red) : KTheme.textSecondary)
                             .monospacedDigit()
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
                     }
+                    .padding(.horizontal, 6)
                 }
-                .frame(width: 72, height: 72)
+                .frame(width: 84, height: 84)
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(ring.hasBudget ? (ring.remaining >= 0 ? "今天还剩" : "今天超支") : "今天剩余额度")
@@ -427,6 +442,31 @@ struct HomeView: View {
         let ratio = allowance > 0 ? todayExpense / allowance : (todayExpense > 0 ? 2 : 0)
         let color: Color = ratio > 1 ? KTheme.red : (ratio > 0.8 ? KTheme.orange : KTheme.primary)
         return (allowance, remaining, progress, color, true)
+    }
+
+    /// 今日可用圆环的多彩渐变（紫 → 蓝 → 黄 → 橙 → 蓝）
+    private var ringGradient: AngularGradient {
+        AngularGradient(
+            gradient: Gradient(stops: [
+                .init(color: Color(hex: "#C7B8FF"), location: 0.00),
+                .init(color: Color(hex: "#8E7CFF"), location: 0.10),
+                .init(color: Color(hex: "#2F7BFF"), location: 0.26),
+                .init(color: Color(hex: "#3F8CFF"), location: 0.40),
+                .init(color: Color(hex: "#FFC93D"), location: 0.60),
+                .init(color: Color(hex: "#FF9F0A"), location: 0.78),
+                .init(color: Color(hex: "#FFB23F"), location: 0.88),
+                .init(color: Color(hex: "#3F76E8"), location: 1.00)
+            ]),
+            center: .center,
+            startAngle: .degrees(-90),
+            endAngle: .degrees(270)
+        )
+    }
+
+    private func ringAmountText(_ value: Double) -> String {
+        if value >= 100000 { return String(format: "%.0f万", value / 10000) }
+        if value >= 1000 { return String(format: "%.0f", value) }
+        return String(format: "%.2f", value)
     }
 
     // MARK: - 底部聊天式输入条

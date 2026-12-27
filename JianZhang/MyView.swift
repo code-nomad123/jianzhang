@@ -147,10 +147,10 @@ struct MyView: View {
 
             Divider().background(KTheme.separator).padding(.vertical, 2)
 
-            NavigationLink {
-                AssistantView()
+            Button {
+                appState.openChat()
             } label: {
-                toolRow(icon: "🤖", title: "猪猪助手", subtitle: "本地问答，问花费、预算和目标")
+                toolRow(icon: "🤖", title: "猪猪 AI 助手", subtitle: "端侧大模型问答，带 AI 思考和本地回退")
             }
             .buttonStyle(.plain)
 
@@ -223,7 +223,7 @@ struct MyView: View {
                     .font(.k(15, .bold))
                     .foregroundStyle(KTheme.textPrimary)
                 Spacer()
-                Text("v1.10")
+                Text("v1.11")
                     .font(.k(12, .semibold))
                     .foregroundStyle(KTheme.textSecondary)
             }

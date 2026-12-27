@@ -75,9 +75,15 @@ final class AppState: ObservableObject {
     @Published var selectedBookUID: String = ""
     @Published var recordContext: RecordContext? = nil
     @Published var toast: ToastMessage? = nil
+    @Published var showChat = false
 
     func openRecord(_ context: RecordContext = RecordContext()) {
         recordContext = context
+    }
+
+    func openChat() {
+        recordContext = nil
+        showChat = true
     }
 
     func showToast(_ text: String) {
@@ -130,6 +136,7 @@ struct RootView: View {
             }
             .ignoresSafeArea(.keyboard, edges: .bottom)
         }
+        .blur(radius: appState.showChat ? 12 : 0)
         .environmentObject(appState)
         .overlay(alignment: .bottom) {
             if let message = appState.toast {
@@ -140,6 +147,14 @@ struct RootView: View {
             }
         }
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: appState.toast)
+        .overlay {
+            if appState.showChat {
+                ChatOverlayView()
+                    .environmentObject(appState)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.2), value: appState.showChat)
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
             keyboardVisible = true
         }
