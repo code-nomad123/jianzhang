@@ -6,7 +6,7 @@
 - 最低系统：iOS 17.0
 - 工程：`JianZhang.xcodeproj`，一个 target `JianZhang`，Bundle ID `com.self.jianzhang`
 
-## 功能（v1.2）
+## 功能（v1.3）
 
 | 模块 | 内容 |
 | --- | --- |
@@ -23,6 +23,7 @@
 | 快捷指令 | 「快捷指令」App 里可用“打开简账记一笔”或预填金额/类型/分类/备注的“记一笔（简账）”本地 App Intents |
 | 我的 | 统计卡（已记账天数/总流水/账本数）、资产汇总卡、账本切换与管理（新建/改名/换图标颜色/设为默认/删除并迁移数据）、工具入口（资产管理/手账/账单导入/简账助手/分类管理/账户管理/导出 CSV/备份与恢复）、关于 |
 | 首次启动 | 自动预置默认账本、4 个账户（现金/微信/支付宝/银行卡）、10 个支出分类、4 个收入分类 |
+| 图标 | 蓝色渐变底 + 粉猪 + 金币（方案 A「猪猪存钱罐」，设计稿在 `design/app_icon_piggy.png`） |
 
 ## 运行步骤（需要一台 Mac + Xcode 15 或更新版本）
 
@@ -52,6 +53,7 @@ JianZhang/
 ├── .github/workflows/build-ipa.yml GitHub Actions 云端编译脚本（选项一：没有 Mac）
 ├── JianZhang.xcodeproj/            Xcode 工程文件（project.pbxproj + 工作区）
 ├── docs/KAPI_STYLE_DESIGN.md       咔皮风格改版设计文档（P0/P1/P2 范围）
+├── design/app_icon_piggy.png       方案 A 猪猪存钱罐 App 图标设计稿（1024×1024）
 ├── JianZhang/
 │   ├── JianZhangApp.swift          入口：ModelContainer、AppState、RootView 四页签 + 悬浮底栏 + Toast + 快捷指令/通知接入
 │   ├── Models.swift                数据模型：Book / Account / Category / LedgerEntry / Budget / Goal / SavingsRecord / RecurringRule / NoteItem、seedIfNeeded
@@ -127,6 +129,6 @@ JianZhang/
 
 ## 构建与验证状态
 
-- 本仓库在 Windows 上生成工程文件，由 GitHub Actions（macos-15，Xcode 16.4 / iOS SDK 18.5）实际编译：v1.2（全部功能）构建已成功（run 52101282726），产物 `JianZhang-unsigned.ipa` 约 1.42 MB（1,491,657 字节，SHA256 `79C68D02577CD01CC979482402DF8FCB7AFC7AF8A7AD53F36D5E76EF94644438`），信息校验通过（版本 1.2 / build 3，最低 iOS 17.0，arm64，含麦克风/语音识别/相机三条权限说明）。
-- v1.0 曾通过 Sideloadly 手动包名 `com.hyj.jianzhang` 安装到 iPhone（iOS 27.3）并正常运行；v1.1（run 52097616568）与 v1.2 已产出未签名 ipa，待覆盖安装后逐项验证。
-- v1.2 的界面与交互尚未在真机上逐项验证，实际安装后有问题按反馈修正。
+- 本仓库在 Windows 上生成工程文件，由 GitHub Actions（macos-15，Xcode 16.4 / iOS SDK 18.5）实际编译：v1.3（图标换成方案 A 猪猪存钱罐）构建已成功（run 52102866729），产物 `JianZhang-unsigned.ipa` 约 1.73 MB（1,814,915 字节，SHA256 `6A9E2EE2F15E940C5D78C7410C1ACA26C8E104E1CADCD46510F2BD7AE0D971DF`），信息校验通过（版本 1.3 / build 4，最低 iOS 17.0，arm64，含麦克风/语音识别/相机三条权限说明）；已解码包内编译后的 App 图标确认是粉猪 + 金币图案。
+- v1.0 曾通过 Sideloadly 手动包名 `com.hyj.jianzhang` 安装到 iPhone（iOS 27.3）并正常运行；v1.2（run 52101282726）、v1.3（run 52102866729）已产出未签名 ipa，待覆盖安装后逐项验证。
+- v1.3 的界面与交互尚未在真机上逐项验证，实际安装后有问题按反馈修正。
