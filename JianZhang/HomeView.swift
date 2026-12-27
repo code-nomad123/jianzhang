@@ -4,188 +4,604 @@ import SwiftData
 struct DayGroup: Identifiable {
     let day: Date
     let entries: [LedgerEntry]
+
     var id: Date { day }
 
     var expenseTotal: Double {
-        entries.filter { $0.type == .expense }.reduce(0) { $0 + $1.amount }
+        entries.filter { $0.kind == .expense && $0.counted }.reduce(0) { $0 + $1.amount }
+    }
+
+    var incomeTotal: Double {
+        entries.filter { $0.kind == .income && $0.counted }.reduce(0) { $0 + $1.amount }
     }
 }
 
 struct HomeView: View {
+    @EnvironmentObject private var appState: AppState
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \LedgerEntry.date, order: .reverse) private var entries: [LedgerEntry]
+    @Query(sort: \Category.sortOrder) private var categories: [Category]
+    @Query(sort: \Book.sortOrder) private var books: [Book]
+    @Query private var budgets: [Budget]
+
     @State private var searchText = ""
-    @State private var showAddSheet = false
+    @State private var showSearch = false
+    @State private var showQuickInput = false
+    @State private var pendingContext: RecordContext? = nil
 
-    var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    monthSummaryCard
-                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                }
-
-                if groupedDays.isEmpty {
-                    Section {
-                        Text("还没有流水，点右上角 + 记第一笔")
-                            .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, alignment: .center)
-                            .padding(.vertical, 24)
-                            .listRowBackground(Color.clear)
-                            .listRowSeparator(.hidden)
-                    }
-                }
-
-                ForEach(groupedDays) { group in
-                    Section {
-                        ForEach(group.entries) { entry in
-                            NavigationLink {
-                                EntryFormView(entry: entry)
-                            } label: {
-                                EntryRow(entry: entry)
-                            }
-                        }
-                        .onDelete { offsets in
-                            for index in offsets {
-                                modelContext.delete(group.entries[index])
-                            }
-                            try? modelContext.save()
-                        }
-                    } header: {
-                        HStack {
-                            Text(group.day.dayTitle)
-                            Spacer()
-                            if group.expenseTotal > 0 {
-                                Text("支出 \(group.expenseTotal.currencyText)")
-                            }
-                        }
-                    }
-                }
-            }
-            .navigationTitle("简账")
-            .searchable(text: $searchText, prompt: "搜索备注或分类")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        showAddSheet = true
-                    } label: {
-                        Image(systemName: "plus")
-                    }
-                }
-            }
-            .sheet(isPresented: $showAddSheet) {
-                NavigationStack {
-                    EntryFormView()
-                }
-            }
-            .onAppear {
-                seedIfNeeded(context: modelContext)
-            }
-        }
+    private var currentBook: Book? {
+        resolveCurrentBook(books, appState.selectedBookUID)
     }
 
-    // MARK: - 本月概览
-
-    private var monthSummaryCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(Date.now.formatted(.dateTime.year().month()))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            HStack(alignment: .top) {
-                summaryItem(title: "支出", value: monthExpense)
-                Spacer(minLength: 8)
-                summaryItem(title: "收入", value: monthIncome)
-                Spacer(minLength: 8)
-                summaryItem(title: "结余", value: monthIncome - monthExpense)
-            }
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
-    }
-
-    private func summaryItem(title: String, value: Double) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
-            Text(value.currencyText)
-                .font(.headline)
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-        }
+    private var bookEntries: [LedgerEntry] {
+        let book = currentBook
+        return entries.filter { bookMatches($0.book, book) }
     }
 
     private var monthEntries: [LedgerEntry] {
         let calendar = Calendar.current
-        let nowComps = calendar.dateComponents([.year, .month], from: Date.now)
-        return entries.filter {
-            calendar.dateComponents([.year, .month], from: $0.date) == nowComps
-        }
+        return bookEntries.filter { $0.counted && calendar.isDate($0.date, equalTo: Date.now, toGranularity: .month) }
     }
 
     private var monthExpense: Double {
-        monthEntries.filter { $0.type == .expense }.reduce(0) { $0 + $1.amount }
+        monthEntries.filter { $0.kind == .expense }.reduce(0) { $0 + $1.amount }
     }
 
     private var monthIncome: Double {
-        monthEntries.filter { $0.type == .income }.reduce(0) { $0 + $1.amount }
+        monthEntries.filter { $0.kind == .income }.reduce(0) { $0 + $1.amount }
     }
 
-    // MARK: - 分组与搜索
+    private var todayExpense: Double {
+        let calendar = Calendar.current
+        return bookEntries.filter { $0.counted && $0.kind == .expense && calendar.isDateInToday($0.date) }.reduce(0) { $0 + $1.amount }
+    }
+
+    private var dailyAverage: Double {
+        let day = Calendar.current.component(.day, from: Date.now)
+        return day > 0 ? monthExpense / Double(day) : 0
+    }
+
+    private var totalBudget: Budget? {
+        let key = Date.now.monthKey
+        let book = currentBook
+        return budgets.first { $0.monthKey == key && $0.category == nil && bookMatches($0.book, book) }
+    }
+
+    private var budgetLimit: Double {
+        totalBudget?.limitAmount ?? 0
+    }
+
+    private var monthTitleText: String {
+        let calendar = Calendar.current
+        let year = calendar.component(.year, from: Date.now)
+        let month = calendar.component(.month, from: Date.now)
+        return "\(year)年\(month)月"
+    }
 
     private var filteredEntries: [LedgerEntry] {
-        let keyword = searchText.trimmingCharacters(in: .whitespaces)
-        guard !keyword.isEmpty else { return entries }
-        return entries.filter { entry in
+        let keyword = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !keyword.isEmpty else { return bookEntries }
+        return bookEntries.filter { entry in
             entry.note.localizedCaseInsensitiveContains(keyword)
                 || (entry.category?.name.localizedCaseInsensitiveContains(keyword) ?? false)
+                || (entry.account?.name.localizedCaseInsensitiveContains(keyword) ?? false)
         }
     }
 
-    private var groupedDays: [DayGroup] {
+    private var dayGroups: [DayGroup] {
         let calendar = Calendar.current
-        let groups = Dictionary(grouping: filteredEntries) { calendar.startOfDay(for: $0.date) }
-        return groups.keys.sorted(by: >).map { day in
-            DayGroup(day: day, entries: (groups[day] ?? []).sorted { $0.date > $1.date })
+        let grouped = Dictionary(grouping: filteredEntries) { calendar.startOfDay(for: $0.date) }
+        return grouped.keys.sorted(by: >).map { day in
+            let list = (grouped[day] ?? []).sorted { $0.date > $1.date }
+            return DayGroup(day: day, entries: list)
         }
+    }
+
+    private var recentCategories: [Category] {
+        var counts: [String: Int] = [:]
+        for entry in bookEntries where entry.kind == .expense {
+            if let name = entry.category?.name {
+                counts[name, default: 0] += 1
+            }
+        }
+        let expenseCategories = categories.filter { $0.type == .expense && !$0.isArchived }
+        let sorted = expenseCategories.sorted { a, b in
+            let ca = counts[a.name] ?? 0
+            let cb = counts[b.name] ?? 0
+            if ca != cb { return ca > cb }
+            return a.sortOrder < b.sortOrder
+        }
+        if sorted.isEmpty {
+            return Array(expenseCategories.prefix(7))
+        }
+        return Array(sorted.prefix(7))
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                header
+                summaryCard
+                quickInputBar
+                categoryChips
+                if showSearch {
+                    searchField
+                }
+                if dayGroups.isEmpty {
+                    KEmptyState(
+                        icon: "🧾",
+                        text: searchText.isEmpty ? "还没有流水，点 ＋ 记下第一笔" : "没有找到匹配的流水"
+                    )
+                } else {
+                    ForEach(dayGroups) { group in
+                        DayCard(
+                            group: group,
+                            onTap: { entry in appState.openRecord(RecordContext(entry: entry)) },
+                            onDelete: { entry in delete(entry) }
+                        )
+                    }
+                }
+                journalCard
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 6)
+            .padding(.bottom, 20)
+        }
+        .scrollDismissesKeyboard(.immediately)
+        .scrollIndicators(.hidden)
+        .sheet(isPresented: $showQuickInput, onDismiss: {
+            if let pending = pendingContext {
+                pendingContext = nil
+                appState.openRecord(pending)
+            }
+        }) {
+            QuickInputSheet { found in
+                pendingContext = found
+            }
+            .environmentObject(appState)
+        }
+    }
+
+    // MARK: - 头部
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 10) {
+                BookSwitchMenu()
+                Spacer()
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        showSearch.toggle()
+                        if !showSearch { searchText = "" }
+                    }
+                } label: {
+                    Image(systemName: showSearch ? "xmark" : "magnifyingglass")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(KTheme.textPrimary)
+                        .frame(width: 36, height: 36)
+                        .background(Color.white.opacity(0.75), in: Circle())
+                }
+                .buttonStyle(.plain)
+            }
+            Text(monthTitleText)
+                .font(.k(28, .heavy))
+                .foregroundStyle(KTheme.textPrimary)
+                .padding(.top, 4)
+        }
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(KTheme.textSecondary)
+            TextField("搜索备注、分类或账户", text: $searchText)
+                .font(.k(14))
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(Color.white, in: Capsule())
+    }
+
+    // MARK: - 月度摘要
+
+    private var summaryCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("本月支出")
+                .font(.k(13, .semibold))
+                .foregroundStyle(KTheme.textSecondary)
+            Text(monthExpense.currencyText)
+                .font(.k(32, .heavy))
+                .foregroundStyle(KTheme.textPrimary)
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+
+            if budgetLimit > 0 {
+                let ratio = monthExpense / budgetLimit
+                KProgressBar(progress: ratio, tint: ratio > 1 ? KTheme.red : (ratio > 0.8 ? KTheme.orange : KTheme.primary))
+                HStack {
+                    Text("预算剩余 \(max(budgetLimit - monthExpense, 0).currencyText)")
+                    Spacer()
+                    Text(String(format: "已用 %.0f%%", ratio * 100))
+                }
+                .font(.k(12, .semibold))
+                .foregroundStyle(KTheme.textSecondary)
+            } else {
+                Button {
+                    appState.selectedTab = .plan
+                } label: {
+                    Text("还没有设置本月预算 · 去设预算 →")
+                        .font(.k(13, .semibold))
+                        .foregroundStyle(KTheme.primary)
+                }
+                .buttonStyle(.plain)
+            }
+
+            Divider().background(KTheme.separator)
+
+            HStack(alignment: .top, spacing: 8) {
+                summaryItem("今日", todayExpense, tint: KTheme.textPrimary)
+                summaryItem("日均", dailyAverage, tint: KTheme.textPrimary)
+                summaryItem("结余", monthIncome - monthExpense, tint: monthIncome - monthExpense >= 0 ? KTheme.green : KTheme.red)
+            }
+        }
+        .kCard()
+    }
+
+    private func summaryItem(_ title: String, _ value: Double, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(.k(11, .semibold))
+                .foregroundStyle(KTheme.textSecondary)
+            Text(value.currencyText)
+                .font(.k(15, .bold))
+                .foregroundStyle(tint)
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // MARK: - 极速输入条
+
+    private var quickInputBar: some View {
+        HStack(spacing: 10) {
+            Button {
+                showQuickInput = true
+            } label: {
+                HStack(spacing: 8) {
+                    Text("✨").font(.k(14))
+                    Text("和简账说说你想记的事…")
+                        .font(.k(14))
+                        .foregroundStyle(KTheme.textSecondary)
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                }
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                showQuickInput = true
+            } label: {
+                Image(systemName: "mic.fill")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(KTheme.textPrimary)
+                    .frame(width: 34, height: 34)
+                    .background(KTheme.chipBg, in: Circle())
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                appState.openRecord()
+            } label: {
+                Image(systemName: "plus")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(Color.white)
+                    .frame(width: 34, height: 34)
+                    .background(KTheme.primary, in: Circle())
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(Color.white, in: Capsule())
+        .shadow(color: Color.black.opacity(0.05), radius: 12, x: 0, y: 6)
+    }
+
+    // MARK: - 常用分类
+
+    private var categoryChips: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                ForEach(recentCategories) { category in
+                    Button {
+                        appState.openRecord(RecordContext(kind: .expense, category: category))
+                    } label: {
+                        KChip(text: category.name, icon: category.icon)
+                    }
+                    .buttonStyle(.plain)
+                }
+                Button {
+                    appState.openRecord(RecordContext(kind: .expense))
+                } label: {
+                    KChip(text: "全部", icon: "⋯")
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.vertical, 2)
+        }
+        .scrollIndicators(.hidden)
+    }
+
+    // MARK: - 手账入口卡
+
+    private var journalCard: some View {
+        HStack(spacing: 12) {
+            Text("📝")
+                .font(.system(size: 22))
+                .frame(width: 42, height: 42)
+                .background(KTheme.chipBg, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            VStack(alignment: .leading, spacing: 3) {
+                Text("还可以记")
+                    .font(.k(15, .bold))
+                    .foregroundStyle(KTheme.textPrimary)
+                Text("心情 · 待办 · 想法")
+                    .font(.k(12))
+                    .foregroundStyle(KTheme.textSecondary)
+            }
+            Spacer()
+            Text("下一期上线")
+                .font(.k(11, .semibold))
+                .foregroundStyle(KTheme.textSecondary)
+        }
+        .kCard(padding: 14, radius: 20)
+    }
+
+    // MARK: - 删除
+
+    private func delete(_ entry: LedgerEntry) {
+        if let groupID = entry.transferGroupID {
+            for item in entries where item.transferGroupID == groupID {
+                modelContext.delete(item)
+            }
+        } else {
+            modelContext.delete(entry)
+        }
+        try? modelContext.save()
+        appState.showToast("已删除")
     }
 }
 
-struct EntryRow: View {
+// MARK: - 按日卡片
+
+struct DayCard: View {
+    let group: DayGroup
+    let onTap: (LedgerEntry) -> Void
+    let onDelete: (LedgerEntry) -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text(group.day.dayTitle)
+                    .font(.k(13, .bold))
+                    .foregroundStyle(KTheme.textPrimary)
+                Spacer()
+                if group.expenseTotal > 0 {
+                    Text("支出 " + group.expenseTotal.currencyText)
+                        .font(.k(11, .semibold))
+                        .foregroundStyle(KTheme.textSecondary)
+                }
+                if group.incomeTotal > 0 {
+                    Text("收入 " + group.incomeTotal.currencyText)
+                        .font(.k(11, .semibold))
+                        .foregroundStyle(KTheme.primary)
+                }
+            }
+            .padding(.bottom, 8)
+
+            ForEach(Array(group.entries.enumerated()), id: \.element.id) { pair in
+                Button {
+                    onTap(pair.element)
+                } label: {
+                    HomeEntryRow(entry: pair.element)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .contextMenu {
+                    Button(role: .destructive) {
+                        onDelete(pair.element)
+                    } label: {
+                        Label("删除", systemImage: "trash")
+                    }
+                }
+                if pair.offset < group.entries.count - 1 {
+                    Divider()
+                        .background(KTheme.separator)
+                        .padding(.vertical, 8)
+                }
+            }
+        }
+        .kCard(padding: 14, radius: 20)
+    }
+}
+
+// MARK: - 流水行
+
+struct HomeEntryRow: View {
     let entry: LedgerEntry
 
     var body: some View {
         HStack(spacing: 12) {
-            Text(entry.category?.icon ?? "💰")
-                .font(.title3)
-                .frame(width: 36, height: 36)
-                .background(
-                    Circle().fill(Color(hex: entry.category?.colorHex ?? "#8E8E93").opacity(0.15))
-                )
+            if entry.kind == .transfer {
+                Text("🔄")
+                    .font(.system(size: 19))
+                    .frame(width: 38, height: 38)
+                    .background(KTheme.chipBg, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+            } else {
+                KCategoryIcon(icon: entry.category?.icon ?? "💰", colorHex: entry.category?.colorHex ?? "#8A90A0", size: 38)
+            }
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(entry.category?.name ?? "未分类")
+            VStack(alignment: .leading, spacing: 3) {
+                Text(entry.kind == .transfer ? "转账" : (entry.category?.name ?? "未分类"))
+                    .font(.k(15, .semibold))
+                    .foregroundStyle(KTheme.textPrimary)
                 if !entry.note.isEmpty {
                     Text(entry.note)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(.k(12))
+                        .foregroundStyle(KTheme.textSecondary)
+                        .lineLimit(1)
                 }
             }
 
-            Spacer()
+            Spacer(minLength: 6)
 
-            VStack(alignment: .trailing, spacing: 2) {
-                Text((entry.type == .expense ? "-" : "+") + entry.amount.currencyText)
+            VStack(alignment: .trailing, spacing: 3) {
+                Text(amountText)
+                    .font(.k(16, .bold))
                     .monospacedDigit()
-                    .foregroundStyle(entry.type == .expense ? Color.primary : Color.green)
+                    .foregroundStyle(amountColor)
                 if let account = entry.account {
                     Text(account.name)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(.k(11))
+                        .foregroundStyle(KTheme.textSecondary)
+                        .lineLimit(1)
                 }
             }
         }
+    }
+
+    private var amountText: String {
+        switch entry.kind {
+        case .expense:
+            return "-" + entry.amount.currencyText
+        case .income:
+            return "+" + entry.amount.currencyText
+        case .transfer:
+            return (entry.transferFlow < 0 ? "-" : "+") + entry.amount.currencyText
+        }
+    }
+
+    private var amountColor: Color {
+        switch entry.kind {
+        case .expense:
+            return KTheme.textPrimary
+        case .income:
+            return KTheme.primary
+        case .transfer:
+            return KTheme.textSecondary
+        }
+    }
+}
+
+// MARK: - 一句话记账
+
+struct QuickInputSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @Query(sort: \Category.sortOrder) private var categories: [Category]
+    @Query(sort: \Account.createdAt) private var accounts: [Account]
+
+    let onFound: (RecordContext) -> Void
+
+    @State private var text = ""
+    @State private var message: String? = nil
+
+    private let hints: [(keyword: String, name: String)] = [
+        ("早餐", "餐饮"), ("早饭", "餐饮"), ("午饭", "餐饮"), ("午饭", "餐饮"),
+        ("晚饭", "餐饮"), ("餐", "餐饮"), ("饭", "餐饮"), ("奶茶", "餐饮"),
+        ("咖啡", "餐饮"), ("地铁", "交通"), ("公交", "交通"), ("打车", "交通"),
+        ("出租", "交通"), ("加油", "交通"), ("超市", "购物"), ("买", "购物"),
+        ("日用品", "日用"), ("电影", "娱乐"), ("游戏", "娱乐"), ("药", "医疗"),
+        ("医院", "医疗"), ("书", "学习"), ("话费", "通讯"), ("工资", "工资"),
+        ("奖金", "奖金")
+    ]
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("说一句话，比如「午饭 25 微信」")
+                    .font(.k(13))
+                    .foregroundStyle(KTheme.textSecondary)
+
+                HStack(spacing: 8) {
+                    Image(systemName: "sparkles")
+                        .foregroundStyle(KTheme.purple)
+                    TextField("午饭 25 微信", text: $text)
+                        .font(.k(16, .semibold))
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+                .background(KTheme.chipBg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+
+                if let message {
+                    Text(message)
+                        .font(.k(12, .semibold))
+                        .foregroundStyle(KTheme.red)
+                }
+
+                Button {
+                    parseAndGo()
+                } label: {
+                    Text("识别并打开记账页")
+                        .font(.k(16, .bold))
+                        .foregroundStyle(Color.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(
+                            text.trimmingCharacters(in: .whitespaces).isEmpty ? KTheme.textSecondary.opacity(0.4) : KTheme.primary,
+                            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        )
+                }
+                .buttonStyle(.plain)
+                .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty)
+
+                Text("当前为本地关键词识别：识别金额、分类与账户后自动填入记账页，确认后保存。")
+                    .font(.k(11))
+                    .foregroundStyle(KTheme.textSecondary)
+
+                Spacer()
+            }
+            .padding(18)
+            .navigationTitle("一句话记账")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium])
+    }
+
+    private func parseAndGo() {
+        let source = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let pattern = #"\d+(\.\d+)?"#
+        guard let regex = try? NSRegularExpression(pattern: pattern),
+              let match = regex.firstMatch(in: source, range: NSRange(source.startIndex..., in: source)),
+              let range = Range(match.range, in: source) else {
+            message = "没有识别到金额，例如「午饭 25 微信」"
+            return
+        }
+
+        var number = String(source[range])
+        if number.hasPrefix(".") {
+            number = "0" + number
+        }
+
+        var category: Category? = nil
+        for hint in hints where source.contains(hint.keyword) {
+            if let matched = categories.first(where: { $0.type == .expense && $0.name == hint.name }) {
+                category = matched
+                break
+            }
+        }
+
+        let account = accounts.first { source.localizedCaseInsensitiveContains($0.name) }
+
+        var found = RecordContext(kind: .expense, category: category, amountText: number, account: account)
+        found.note = source
+        dismiss()
+        onFound(found)
     }
 }

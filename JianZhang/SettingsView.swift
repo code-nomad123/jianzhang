@@ -66,7 +66,7 @@ struct ExportView: View {
         for entry in entries {
             let fields = [
                 formatter.string(from: entry.date),
-                entry.type.rawValue,
+                entry.kind.rawValue,
                 entry.category?.name ?? "未分类",
                 entry.account?.name ?? "",
                 String(format: "%.2f", entry.amount),
