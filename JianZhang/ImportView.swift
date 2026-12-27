@@ -197,14 +197,15 @@ struct ImportView: View {
 
     // MARK: - 读取与解析
 
-    private func handlePick(_ result: Result<URL, Error>) {
+    private func handlePick(_ result: Result<[URL], Error>) {
         errorMessage = nil
         infoMessage = nil
         rows = []
         switch result {
         case .failure(let error):
             errorMessage = "读取文件失败：\(error.localizedDescription)"
-        case .success(let url):
+        case .success(let urls):
+            guard let url = urls.first else { return }
             let started = url.startAccessingSecurityScopedResource()
             defer { if started { url.stopAccessingSecurityScopedResource() } }
             do {
