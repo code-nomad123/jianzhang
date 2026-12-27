@@ -131,6 +131,7 @@ struct HomeView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     header
                     summaryCard
+                    todayAllowanceCard
                     categoryChips
                     if showSearch {
                         searchField
@@ -342,6 +343,94 @@ struct HomeView: View {
                 .minimumScaleFactor(0.6)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // MARK: - 今天剩余额度圆环
+
+    private var todayRing: (allowance: Double, remaining: Double, progress: Double, color: Color, hasBudget: Bool) {
+        let calendar = Calendar.current
+        let now = Date.now
+        let todayStart = calendar.startOfDay(for: now)
+        guard let day = calendar.dateComponents([.day], from: now).day,
+              let range = calendar.range(of: .day, in: .month, for: now) else {
+            return (0, 0, 0, KTheme.primary, false)
+        }
+        let limit = budgetLimit
+        guard limit > 0 else { return (0, 0, 0, KTheme.primary, false) }
+        let daysLeft = max(range.count - day + 1, 1)
+        let key = now.monthKey
+        let spentBefore = bookEntries
+            .filter { $0.counted && $0.kind == .expense && $0.date.monthKey == key && $0.date < todayStart }
+            .reduce(0) { $0 + $1.amount }
+        let allowance = max(0, (limit - spentBefore) / Double(daysLeft))
+        let remaining = allowance - todayExpense
+        let progress = allowance > 0 ? min(max(remaining / allowance, 0), 1) : 0
+        let ratio = allowance > 0 ? todayExpense / allowance : (todayExpense > 0 ? 2 : 0)
+        let color: Color = ratio > 1 ? KTheme.red : (ratio > 0.8 ? KTheme.orange : KTheme.primary)
+        return (allowance, remaining, progress, color, true)
+    }
+
+    private var todayAllowanceCard: some View {
+        let ring = todayRing
+        return HStack(spacing: 16) {
+            ZStack {
+                Circle()
+                    .stroke(KTheme.track, lineWidth: 10)
+                if ring.hasBudget {
+                    Circle()
+                        .trim(from: 0, to: ring.progress)
+                        .stroke(ring.color, style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                        .animation(.easeOut(duration: 0.4), value: ring.progress)
+                }
+                VStack(spacing: 0) {
+                    Text(ring.hasBudget ? (ring.remaining >= 0 ? "剩余" : "超支") : "未设")
+                        .font(.k(10, .semibold))
+                        .foregroundStyle(KTheme.textSecondary)
+                    Text(ring.hasBudget ? "¥" + shortNumber(abs(ring.remaining)) : "预算")
+                        .font(.k(16, .heavy))
+                        .foregroundStyle(ring.hasBudget ? (ring.remaining >= 0 ? KTheme.textPrimary : KTheme.red) : KTheme.textSecondary)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
+                .padding(.horizontal, 4)
+            }
+            .frame(width: 86, height: 86)
+
+            VStack(alignment: .leading, spacing: 5) {
+                Text("今天剩余额度")
+                    .font(.k(13, .semibold))
+                    .foregroundStyle(KTheme.textSecondary)
+                if ring.hasBudget {
+                    Text(ring.remaining >= 0 ? ring.remaining.currencyText : "超支 " + (-ring.remaining).currencyText)
+                        .font(.k(26, .heavy))
+                        .foregroundStyle(ring.remaining >= 0 ? KTheme.textPrimary : KTheme.red)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                    Text("动态日预算 \(ring.allowance.currencyText) · 今日已花 \(todayExpense.currencyText)")
+                        .font(.k(12, .semibold))
+                        .foregroundStyle(KTheme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text("还没设置本月预算")
+                        .font(.k(18, .heavy))
+                        .foregroundStyle(KTheme.textPrimary)
+                    Text("点这里去设预算，开启每日额度 →")
+                        .font(.k(12, .semibold))
+                        .foregroundStyle(KTheme.primary)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .kCard()
+        .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .onTapGesture {
+            if !ring.hasBudget {
+                appState.selectedTab = .plan
+            }
+        }
     }
 
     // MARK: - 底部聊天式输入条

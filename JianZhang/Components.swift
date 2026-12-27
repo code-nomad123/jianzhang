@@ -215,6 +215,16 @@ struct KKeypad: View {
     }
 }
 
+// MARK: - 按下缩放反馈
+
+struct KPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.9 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
+
 // MARK: - 悬浮胶囊 TabBar
 
 struct KTabBar: View {
@@ -239,9 +249,29 @@ struct KTabBar: View {
                     .font(.system(size: 22, weight: .bold))
                     .foregroundStyle(Color.white)
                     .frame(width: 52, height: 52)
-                    .kGlass(Circle(), tint: KTheme.primary, interactive: true)
+                    .background(
+                        Circle().fill(
+                            LinearGradient(
+                                colors: [Color(hex: "#3F8CFF"), KTheme.primaryDeep],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                    )
+                    .overlay(
+                        Circle().stroke(
+                            LinearGradient(
+                                colors: [Color.white.opacity(0.85), Color.white.opacity(0.15)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 1
+                        )
+                    )
+                    .shadow(color: KTheme.primary.opacity(0.45), radius: 12, x: 0, y: 6)
+                    .contentShape(Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(KPressStyle())
             .frame(maxWidth: .infinity)
             tabButton(secondPair[0])
             tabButton(secondPair[1])
