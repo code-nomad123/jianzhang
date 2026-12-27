@@ -159,10 +159,27 @@ struct CategoryListView: View {
         HStack {
             Text(category.icon)
             Text(category.name)
+                .foregroundStyle(category.isArchived ? KTheme.textSecondary : KTheme.textPrimary)
+            if category.isArchived {
+                Text("已归档")
+                    .font(.k(10, .bold))
+                    .foregroundStyle(KTheme.textSecondary)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(KTheme.chipBg, in: Capsule())
+            }
             Spacer()
             Circle()
                 .fill(Color(hex: category.colorHex))
                 .frame(width: 12, height: 12)
+            Button {
+                category.isArchived.toggle()
+                try? modelContext.save()
+            } label: {
+                Image(systemName: category.isArchived ? "arrow.uturn.backward.circle" : "archivebox")
+                    .foregroundStyle(KTheme.textSecondary)
+            }
+            .buttonStyle(.plain)
         }
     }
 

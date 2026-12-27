@@ -11,13 +11,25 @@
         220000000000000000000002 /* Support.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000002 /* Support.swift */; };
         220000000000000000000003 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000003 /* Theme.swift */; };
         220000000000000000000004 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000004 /* Components.swift */; };
-        220000000000000000000005 /* JianZhangApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000005 /* JianZhangApp.swift */; };
-        220000000000000000000006 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000006 /* HomeView.swift */; };
-        220000000000000000000007 /* RecordView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000007 /* RecordView.swift */; };
-        220000000000000000000008 /* ReviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000008 /* ReviewView.swift */; };
-        220000000000000000000009 /* PlanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000009 /* PlanView.swift */; };
-        220000000000000000000010 /* MyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000010 /* MyView.swift */; };
-        220000000000000000000011 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000011 /* SettingsView.swift */; };
+        220000000000000000000005 /* LocalParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000005 /* LocalParser.swift */; };
+        220000000000000000000006 /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000006 /* NotificationManager.swift */; };
+        220000000000000000000007 /* Intents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000007 /* Intents.swift */; };
+        220000000000000000000008 /* JianZhangApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000008 /* JianZhangApp.swift */; };
+        220000000000000000000009 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000009 /* HomeView.swift */; };
+        220000000000000000000010 /* RecordView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000010 /* RecordView.swift */; };
+        220000000000000000000011 /* ReviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000011 /* ReviewView.swift */; };
+        220000000000000000000012 /* PlanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000012 /* PlanView.swift */; };
+        220000000000000000000013 /* GoalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000013 /* GoalView.swift */; };
+        220000000000000000000014 /* RecurringView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000014 /* RecurringView.swift */; };
+        220000000000000000000015 /* MyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000015 /* MyView.swift */; };
+        220000000000000000000016 /* AssetsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000016 /* AssetsView.swift */; };
+        220000000000000000000017 /* JournalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000017 /* JournalView.swift */; };
+        220000000000000000000018 /* ImportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000018 /* ImportView.swift */; };
+        220000000000000000000019 /* BackupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000019 /* BackupView.swift */; };
+        220000000000000000000020 /* AssistantView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000020 /* AssistantView.swift */; };
+        220000000000000000000021 /* VoiceRecordView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000021 /* VoiceRecordView.swift */; };
+        220000000000000000000022 /* OCRRecordView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000022 /* OCRRecordView.swift */; };
+        220000000000000000000023 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000023 /* SettingsView.swift */; };
         220000000000000000000099 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000099 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
@@ -26,13 +38,25 @@
         110000000000000000000002 /* Support.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Support.swift; sourceTree = "<group>"; };
         110000000000000000000003 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
         110000000000000000000004 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
-        110000000000000000000005 /* JianZhangApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JianZhangApp.swift; sourceTree = "<group>"; };
-        110000000000000000000006 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
-        110000000000000000000007 /* RecordView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordView.swift; sourceTree = "<group>"; };
-        110000000000000000000008 /* ReviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewView.swift; sourceTree = "<group>"; };
-        110000000000000000000009 /* PlanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanView.swift; sourceTree = "<group>"; };
-        110000000000000000000010 /* MyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MyView.swift; sourceTree = "<group>"; };
-        110000000000000000000011 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+        110000000000000000000005 /* LocalParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalParser.swift; sourceTree = "<group>"; };
+        110000000000000000000006 /* NotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationManager.swift; sourceTree = "<group>"; };
+        110000000000000000000007 /* Intents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Intents.swift; sourceTree = "<group>"; };
+        110000000000000000000008 /* JianZhangApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JianZhangApp.swift; sourceTree = "<group>"; };
+        110000000000000000000009 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+        110000000000000000000010 /* RecordView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordView.swift; sourceTree = "<group>"; };
+        110000000000000000000011 /* ReviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewView.swift; sourceTree = "<group>"; };
+        110000000000000000000012 /* PlanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanView.swift; sourceTree = "<group>"; };
+        110000000000000000000013 /* GoalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoalView.swift; sourceTree = "<group>"; };
+        110000000000000000000014 /* RecurringView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurringView.swift; sourceTree = "<group>"; };
+        110000000000000000000015 /* MyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MyView.swift; sourceTree = "<group>"; };
+        110000000000000000000016 /* AssetsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssetsView.swift; sourceTree = "<group>"; };
+        110000000000000000000017 /* JournalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalView.swift; sourceTree = "<group>"; };
+        110000000000000000000018 /* ImportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportView.swift; sourceTree = "<group>"; };
+        110000000000000000000019 /* BackupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupView.swift; sourceTree = "<group>"; };
+        110000000000000000000020 /* AssistantView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantView.swift; sourceTree = "<group>"; };
+        110000000000000000000021 /* VoiceRecordView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceRecordView.swift; sourceTree = "<group>"; };
+        110000000000000000000022 /* OCRRecordView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRRecordView.swift; sourceTree = "<group>"; };
+        110000000000000000000023 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
         110000000000000000000099 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
         EF0000000000000000000001 /* JianZhang.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = JianZhang.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -71,13 +95,25 @@
                 110000000000000000000002 /* Support.swift */,
                 110000000000000000000003 /* Theme.swift */,
                 110000000000000000000004 /* Components.swift */,
-                110000000000000000000005 /* JianZhangApp.swift */,
-                110000000000000000000006 /* HomeView.swift */,
-                110000000000000000000007 /* RecordView.swift */,
-                110000000000000000000008 /* ReviewView.swift */,
-                110000000000000000000009 /* PlanView.swift */,
-                110000000000000000000010 /* MyView.swift */,
-                110000000000000000000011 /* SettingsView.swift */,
+                110000000000000000000005 /* LocalParser.swift */,
+                110000000000000000000006 /* NotificationManager.swift */,
+                110000000000000000000007 /* Intents.swift */,
+                110000000000000000000008 /* JianZhangApp.swift */,
+                110000000000000000000009 /* HomeView.swift */,
+                110000000000000000000010 /* RecordView.swift */,
+                110000000000000000000011 /* ReviewView.swift */,
+                110000000000000000000012 /* PlanView.swift */,
+                110000000000000000000013 /* GoalView.swift */,
+                110000000000000000000014 /* RecurringView.swift */,
+                110000000000000000000015 /* MyView.swift */,
+                110000000000000000000016 /* AssetsView.swift */,
+                110000000000000000000017 /* JournalView.swift */,
+                110000000000000000000018 /* ImportView.swift */,
+                110000000000000000000019 /* BackupView.swift */,
+                110000000000000000000020 /* AssistantView.swift */,
+                110000000000000000000021 /* VoiceRecordView.swift */,
+                110000000000000000000022 /* OCRRecordView.swift */,
+                110000000000000000000023 /* SettingsView.swift */,
                 110000000000000000000099 /* Assets.xcassets */,
             );
             path = JianZhang;
@@ -157,13 +193,25 @@
                 220000000000000000000002 /* Support.swift in Sources */,
                 220000000000000000000003 /* Theme.swift in Sources */,
                 220000000000000000000004 /* Components.swift in Sources */,
-                220000000000000000000005 /* JianZhangApp.swift in Sources */,
-                220000000000000000000006 /* HomeView.swift in Sources */,
-                220000000000000000000007 /* RecordView.swift in Sources */,
-                220000000000000000000008 /* ReviewView.swift in Sources */,
-                220000000000000000000009 /* PlanView.swift in Sources */,
-                220000000000000000000010 /* MyView.swift in Sources */,
-                220000000000000000000011 /* SettingsView.swift in Sources */,
+                220000000000000000000005 /* LocalParser.swift in Sources */,
+                220000000000000000000006 /* NotificationManager.swift in Sources */,
+                220000000000000000000007 /* Intents.swift in Sources */,
+                220000000000000000000008 /* JianZhangApp.swift in Sources */,
+                220000000000000000000009 /* HomeView.swift in Sources */,
+                220000000000000000000010 /* RecordView.swift in Sources */,
+                220000000000000000000011 /* ReviewView.swift in Sources */,
+                220000000000000000000012 /* PlanView.swift in Sources */,
+                220000000000000000000013 /* GoalView.swift in Sources */,
+                220000000000000000000014 /* RecurringView.swift in Sources */,
+                220000000000000000000015 /* MyView.swift in Sources */,
+                220000000000000000000016 /* AssetsView.swift in Sources */,
+                220000000000000000000017 /* JournalView.swift in Sources */,
+                220000000000000000000018 /* ImportView.swift in Sources */,
+                220000000000000000000019 /* BackupView.swift in Sources */,
+                220000000000000000000020 /* AssistantView.swift in Sources */,
+                220000000000000000000021 /* VoiceRecordView.swift in Sources */,
+                220000000000000000000022 /* OCRRecordView.swift in Sources */,
+                220000000000000000000023 /* SettingsView.swift in Sources */,
             );
             runOnlyForDeploymentPostprocessing = 0;
         };
@@ -219,12 +267,15 @@
                 ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
                 ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
                 CODE_SIGN_STYLE = Automatic;
-                CURRENT_PROJECT_VERSION = 2;
+                CURRENT_PROJECT_VERSION = 3;
                 DEVELOPMENT_TEAM = "";
                 ENABLE_PREVIEWS = YES;
                 GENERATE_INFOPLIST_FILE = YES;
                 INFOPLIST_KEY_CFBundleDisplayName = "简账";
                 INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
+                INFOPLIST_KEY_NSCameraUsageDescription = "简账使用相机拍摄账单小票来识别记账内容。";
+                INFOPLIST_KEY_NSMicrophoneUsageDescription = "简账使用麦克风把你说的话转成记账内容。";
+                INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "简账使用语音识别把语音转成记账文字，仅在本机处理。";
                 INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
                 INFOPLIST_KEY_UILaunchScreen_Generation = YES;
                 INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
@@ -232,7 +283,7 @@
                     "$(inherited)",
                     "@executable_path/Frameworks",
                 );
-                MARKETING_VERSION = 1.1;
+                MARKETING_VERSION = 1.2;
                 PRODUCT_BUNDLE_IDENTIFIER = com.self.jianzhang;
                 PRODUCT_NAME = "$(TARGET_NAME)";
                 SWIFT_EMIT_LOC_STRINGS = YES;
@@ -248,12 +299,15 @@
                 ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
                 ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
                 CODE_SIGN_STYLE = Automatic;
-                CURRENT_PROJECT_VERSION = 2;
+                CURRENT_PROJECT_VERSION = 3;
                 DEVELOPMENT_TEAM = "";
                 ENABLE_PREVIEWS = YES;
                 GENERATE_INFOPLIST_FILE = YES;
                 INFOPLIST_KEY_CFBundleDisplayName = "简账";
                 INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
+                INFOPLIST_KEY_NSCameraUsageDescription = "简账使用相机拍摄账单小票来识别记账内容。";
+                INFOPLIST_KEY_NSMicrophoneUsageDescription = "简账使用麦克风把你说的话转成记账内容。";
+                INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "简账使用语音识别把语音转成记账文字，仅在本机处理。";
                 INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
                 INFOPLIST_KEY_UILaunchScreen_Generation = YES;
                 INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
@@ -261,7 +315,7 @@
                     "$(inherited)",
                     "@executable_path/Frameworks",
                 );
-                MARKETING_VERSION = 1.1;
+                MARKETING_VERSION = 1.2;
                 PRODUCT_BUNDLE_IDENTIFIER = com.self.jianzhang;
                 PRODUCT_NAME = "$(TARGET_NAME)";
                 SWIFT_EMIT_LOC_STRINGS = YES;

@@ -9,11 +9,18 @@ struct PlanView: View {
     @Query(sort: \Book.sortOrder) private var books: [Book]
     @Query private var budgets: [Budget]
 
+    @State private var tab: PlanTab = .budget
     @State private var monthOffset = 0
     @State private var showEditor = false
     @State private var showAllDays = false
     @State private var message: String? = nil
     @AppStorage("hideAmounts") private var hideAmounts = false
+
+    enum PlanTab: String, CaseIterable {
+        case budget = "预算"
+        case goal = "目标"
+        case recurring = "固定支出"
+    }
 
     private var calendar: Calendar { Calendar.current }
 
@@ -72,10 +79,18 @@ struct PlanView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 header
-                budgetSummaryCard
-                categoryBudgetSection
-                dailyBudgetSection
-                averageButton
+                KPillSegmented(items: PlanTab.allCases, title: { $0.rawValue }, selection: $tab)
+                switch tab {
+                case .budget:
+                    budgetSummaryCard
+                    categoryBudgetSection
+                    dailyBudgetSection
+                    averageButton
+                case .goal:
+                    GoalListView()
+                case .recurring:
+                    RecurringListView()
+                }
             }
             .padding(.horizontal, 16)
             .padding(.top, 6)
@@ -125,7 +140,7 @@ struct PlanView: View {
                 Spacer(minLength: 4)
                 BookSwitchMenu()
             }
-            Text("预算管理")
+            Text("计划")
                 .font(.k(26, .heavy))
                 .foregroundStyle(KTheme.textPrimary)
                 .padding(.top, 2)

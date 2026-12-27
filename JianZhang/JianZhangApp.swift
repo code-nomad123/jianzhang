@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UIKit
 
 @main
 struct JianZhangApp: App {
@@ -9,7 +10,11 @@ struct JianZhangApp: App {
             Category.self,
             LedgerEntry.self,
             Budget.self,
-            Book.self
+            Book.self,
+            Goal.self,
+            SavingsRecord.self,
+            RecurringRule.self,
+            NoteItem.self
         ])
         let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
         do {
@@ -131,6 +136,7 @@ struct RootView: View {
                 .environmentObject(appState)
         }
         .onAppear {
+            NotificationManager.shared.configure()
             seedIfNeeded(context: context)
             if appState.selectedBookUID.isEmpty {
                 let all = (try? context.fetch(FetchDescriptor<Book>())) ?? []
@@ -138,6 +144,61 @@ struct RootView: View {
                     appState.selectedBookUID = book.uid.uuidString
                 }
             }
+            handlePendingIntents()
         }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+            handlePendingIntents()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .recurringRuleTapped)) { note in
+            handleRecurringTap(note.object as? String)
+        }
+    }
+
+    // MARK: - 快捷指令 / 通知入口
+
+    private func handlePendingIntents() {
+        let defaults = UserDefaults.standard
+        if let json = defaults.string(forKey: "pendingRecordJSON") {
+            defaults.removeObject(forKey: "pendingRecordJSON")
+            if let data = json.data(using: .utf8),
+               let payload = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
+                let amountText = payload["amount"] as? String ?? ""
+                let kindText = payload["kind"] as? String ?? "支出"
+                let kind: RecordKind = kindText == "收入" ? .income : .expense
+                let categoryName = payload["category"] as? String
+                let note = payload["note"] as? String
+                let allCategories = (try? context.fetch(FetchDescriptor<Category>())) ?? []
+                let type: TransactionType = kind == .income ? .income : .expense
+                let matched = allCategories.first { $0.name == categoryName && $0.type == type && !$0.isArchived }
+                    ?? allCategories.first { $0.name == categoryName && $0.type == type }
+                appState.openRecord(
+                    RecordContext(
+                        kind: kind,
+                        category: matched,
+                        amountText: amountText,
+                        note: note
+                    )
+                )
+            }
+        }
+        if defaults.string(forKey: "pendingOpenRecord") != nil {
+            defaults.removeObject(forKey: "pendingOpenRecord")
+            appState.openRecord()
+        }
+    }
+
+    private func handleRecurringTap(_ uid: String?) {
+        guard let uid else { return }
+        let rules = (try? context.fetch(FetchDescriptor<RecurringRule>())) ?? []
+        guard let rule = rules.first(where: { $0.uid.uuidString == uid }) else { return }
+        appState.openRecord(
+            RecordContext(
+                kind: rule.type == .income ? .income : .expense,
+                category: rule.category,
+                amountText: cleanAmountText(rule.amount),
+                account: rule.account,
+                note: rule.name
+            )
+        )
     }
 }

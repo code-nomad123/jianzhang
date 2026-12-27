@@ -78,3 +78,52 @@ func shortNumber(_ value: Double) -> String {
     }
     return String(format: "%.2f", value)
 }
+
+/// 记账页输入用的金额文本（去掉多余的 0）
+func cleanAmountText(_ value: Double) -> String {
+    if value == floor(value) {
+        return String(format: "%.0f", value)
+    }
+    var text = String(format: "%.2f", value)
+    while text.hasSuffix("0") { text.removeLast() }
+    if text.hasSuffix(".") { text.removeLast() }
+    return text
+}
+
+/// 账户余额 = 初始余额 + 收入 − 支出 + 转账流入 − 转账流出 − 存入目标 + 从目标取出
+func accountBalance(_ account: Account, entries: [LedgerEntry], savings: [SavingsRecord]) -> Double {
+    var balance = account.initialBalance
+    let accountID = account.persistentModelID
+    for entry in entries where entry.account?.persistentModelID == accountID {
+        switch entry.kind {
+        case .expense:
+            if entry.counted { balance -= entry.amount }
+        case .income:
+            if entry.counted { balance += entry.amount }
+        case .transfer:
+            if entry.transferFlow > 0 {
+                balance += entry.amount
+            } else if entry.transferFlow < 0 {
+                balance -= entry.amount
+            }
+        }
+    }
+    for record in savings where record.account?.persistentModelID == accountID {
+        balance += (record.direction == .deposit ? -record.amount : record.amount)
+    }
+    return balance
+}
+
+/// 下一次固定支出/收入的发生日期（不早于参考日当天）
+func nextRecurringDate(start: Date, frequency: RecurringFrequency, reference: Date = .now) -> Date {
+    let calendar = Calendar.current
+    let today = calendar.startOfDay(for: reference)
+    var candidate = start
+    var guardCount = 0
+    while candidate < today && guardCount < 5000 {
+        guard let next = calendar.date(byAdding: frequency.calendarComponent, value: 1, to: candidate) else { break }
+        candidate = next
+        guardCount += 1
+    }
+    return candidate
+}

@@ -24,6 +24,7 @@ struct MyView: View {
                         .foregroundStyle(KTheme.textPrimary)
                         .padding(.top, 6)
                     statsCard
+                    AssetSummaryCard()
                     booksCard
                     toolsCard
                     aboutCard
@@ -120,9 +121,45 @@ struct MyView: View {
     private var toolsCard: some View {
         VStack(spacing: 0) {
             NavigationLink {
+                AssetsView()
+            } label: {
+                toolRow(icon: "💰", title: "资产管理", subtitle: "账户余额、净资产与信用卡欠款")
+            }
+            .buttonStyle(.plain)
+
+            Divider().background(KTheme.separator).padding(.vertical, 2)
+
+            NavigationLink {
+                JournalView()
+            } label: {
+                toolRow(icon: "📝", title: "手账", subtitle: "记待办、日记、想法和心情")
+            }
+            .buttonStyle(.plain)
+
+            Divider().background(KTheme.separator).padding(.vertical, 2)
+
+            NavigationLink {
+                ImportView()
+            } label: {
+                toolRow(icon: "📥", title: "账单导入", subtitle: "导入微信 / 支付宝 CSV 账单")
+            }
+            .buttonStyle(.plain)
+
+            Divider().background(KTheme.separator).padding(.vertical, 2)
+
+            NavigationLink {
+                AssistantView()
+            } label: {
+                toolRow(icon: "🤖", title: "简账助手", subtitle: "本地问答，问花费、预算和目标")
+            }
+            .buttonStyle(.plain)
+
+            Divider().background(KTheme.separator).padding(.vertical, 2)
+
+            NavigationLink {
                 CategoryListView()
             } label: {
-                toolRow(icon: "🏷️", title: "分类管理", subtitle: "增删分类与图标颜色")
+                toolRow(icon: "🏷️", title: "分类管理", subtitle: "增删分类、图标颜色与归档")
             }
             .buttonStyle(.plain)
 
@@ -131,7 +168,7 @@ struct MyView: View {
             NavigationLink {
                 AccountListView()
             } label: {
-                toolRow(icon: "💳", title: "账户管理", subtitle: "现金、微信、支付宝、银行卡")
+                toolRow(icon: "💳", title: "账户管理", subtitle: "旧版账户入口（新记账请用资产管理）")
             }
             .buttonStyle(.plain)
 
@@ -141,6 +178,15 @@ struct MyView: View {
                 ExportView()
             } label: {
                 toolRow(icon: "📤", title: "导出数据", subtitle: "导出 CSV 流水")
+            }
+            .buttonStyle(.plain)
+
+            Divider().background(KTheme.separator).padding(.vertical, 2)
+
+            NavigationLink {
+                BackupView()
+            } label: {
+                toolRow(icon: "🗂️", title: "备份与恢复", subtitle: "导出 / 导入完整数据 JSON")
             }
             .buttonStyle(.plain)
         }
@@ -177,7 +223,7 @@ struct MyView: View {
                     .font(.k(15, .bold))
                     .foregroundStyle(KTheme.textPrimary)
                 Spacer()
-                Text("v1.1")
+                Text("v1.2")
                     .font(.k(12, .semibold))
                     .foregroundStyle(KTheme.textSecondary)
             }

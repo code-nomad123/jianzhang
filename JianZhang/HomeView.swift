@@ -28,6 +28,12 @@ struct HomeView: View {
     @State private var showSearch = false
     @State private var showQuickInput = false
     @State private var pendingContext: RecordContext? = nil
+    @State private var showVoice = false
+    @State private var showOCR = false
+    @State private var showJournal = false
+    @State private var quickInputSeed = ""
+    @State private var pendingVoiceText: String? = nil
+    @State private var pendingOCR: RecordContext? = nil
 
     private var currentBook: Book? {
         resolveCurrentBook(books, appState.selectedBookUID)
@@ -150,13 +156,49 @@ struct HomeView: View {
         .scrollDismissesKeyboard(.immediately)
         .scrollIndicators(.hidden)
         .sheet(isPresented: $showQuickInput, onDismiss: {
+            quickInputSeed = ""
             if let pending = pendingContext {
                 pendingContext = nil
                 appState.openRecord(pending)
             }
         }) {
-            QuickInputSheet { found in
+            QuickInputSheet(initialText: quickInputSeed) { found in
                 pendingContext = found
+            }
+            .environmentObject(appState)
+        }
+        .sheet(isPresented: $showVoice, onDismiss: {
+            if let voiceText = pendingVoiceText {
+                pendingVoiceText = nil
+                quickInputSeed = voiceText
+                showQuickInput = true
+            }
+        }) {
+            VoiceRecordSheet { voiceText in
+                pendingVoiceText = voiceText
+            }
+        }
+        .sheet(isPresented: $showOCR, onDismiss: {
+            if let found = pendingOCR {
+                pendingOCR = nil
+                appState.openRecord(found)
+            }
+        }) {
+            OCRRecordSheet { found in
+                pendingOCR = found
+            }
+        }
+        .sheet(isPresented: $showJournal) {
+            NavigationStack {
+                ZStack {
+                    AppBackground()
+                    JournalView()
+                }
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("关闭") { showJournal = false }
+                    }
+                }
             }
             .environmentObject(appState)
         }
@@ -267,13 +309,14 @@ struct HomeView: View {
     // MARK: - 极速输入条
 
     private var quickInputBar: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             Button {
+                quickInputSeed = ""
                 showQuickInput = true
             } label: {
                 HStack(spacing: 8) {
                     Text("✨").font(.k(14))
-                    Text("和简账说说你想记的事…")
+                    Text("说一句或记一笔…")
                         .font(.k(14))
                         .foregroundStyle(KTheme.textSecondary)
                         .lineLimit(1)
@@ -283,9 +326,20 @@ struct HomeView: View {
             .buttonStyle(.plain)
 
             Button {
-                showQuickInput = true
+                showVoice = true
             } label: {
                 Image(systemName: "mic.fill")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(KTheme.textPrimary)
+                    .frame(width: 34, height: 34)
+                    .background(KTheme.chipBg, in: Circle())
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                showOCR = true
+            } label: {
+                Image(systemName: "text.viewfinder")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(KTheme.textPrimary)
                     .frame(width: 34, height: 34)
@@ -338,25 +392,33 @@ struct HomeView: View {
     // MARK: - 手账入口卡
 
     private var journalCard: some View {
-        HStack(spacing: 12) {
-            Text("📝")
-                .font(.system(size: 22))
-                .frame(width: 42, height: 42)
-                .background(KTheme.chipBg, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            VStack(alignment: .leading, spacing: 3) {
-                Text("还可以记")
-                    .font(.k(15, .bold))
-                    .foregroundStyle(KTheme.textPrimary)
-                Text("心情 · 待办 · 想法")
-                    .font(.k(12))
+        Button {
+            showJournal = true
+        } label: {
+            HStack(spacing: 12) {
+                Text("📝")
+                    .font(.system(size: 22))
+                    .frame(width: 42, height: 42)
+                    .background(KTheme.chipBg, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("还可以记")
+                        .font(.k(15, .bold))
+                        .foregroundStyle(KTheme.textPrimary)
+                    Text("心情 · 待办 · 想法")
+                        .font(.k(12))
+                        .foregroundStyle(KTheme.textSecondary)
+                }
+                Spacer()
+                Text("手账")
+                    .font(.k(12, .semibold))
+                    .foregroundStyle(KTheme.primary)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(KTheme.textSecondary)
             }
-            Spacer()
-            Text("下一期上线")
-                .font(.k(11, .semibold))
-                .foregroundStyle(KTheme.textSecondary)
+            .kCard(padding: 14, radius: 20)
         }
-        .kCard(padding: 14, radius: 20)
+        .buttonStyle(.plain)
     }
 
     // MARK: - 删除
@@ -499,28 +561,24 @@ struct HomeEntryRow: View {
 
 struct QuickInputSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
+    @EnvironmentObject private var appState: AppState
     @Query(sort: \Category.sortOrder) private var categories: [Category]
     @Query(sort: \Account.createdAt) private var accounts: [Account]
+    @Query(sort: \Book.sortOrder) private var books: [Book]
 
-    let onFound: (RecordContext) -> Void
+    var initialText: String = ""
 
     @State private var text = ""
     @State private var message: String? = nil
-
-    private let hints: [(keyword: String, name: String)] = [
-        ("早餐", "餐饮"), ("早饭", "餐饮"), ("午饭", "餐饮"), ("午饭", "餐饮"),
-        ("晚饭", "餐饮"), ("餐", "餐饮"), ("饭", "餐饮"), ("奶茶", "餐饮"),
-        ("咖啡", "餐饮"), ("地铁", "交通"), ("公交", "交通"), ("打车", "交通"),
-        ("出租", "交通"), ("加油", "交通"), ("超市", "购物"), ("买", "购物"),
-        ("日用品", "日用"), ("电影", "娱乐"), ("游戏", "娱乐"), ("药", "医疗"),
-        ("医院", "医疗"), ("书", "学习"), ("话费", "通讯"), ("工资", "工资"),
-        ("奖金", "奖金")
-    ]
+    @State private var pending: [ParsedRecord] = []
+    @State private var didAutoParse = false
+    let onFound: (RecordContext) -> Void
 
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 14) {
-                Text("说一句话，比如「午饭 25 微信」")
+                Text("说一句话，比如「午饭 25 微信」或「打车 18，奶茶 12」")
                     .font(.k(13))
                     .foregroundStyle(KTheme.textSecondary)
 
@@ -529,6 +587,8 @@ struct QuickInputSheet: View {
                         .foregroundStyle(KTheme.purple)
                     TextField("午饭 25 微信", text: $text)
                         .font(.k(16, .semibold))
+                        .submitLabel(.done)
+                        .onSubmit { parseAndGo() }
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
@@ -540,27 +600,64 @@ struct QuickInputSheet: View {
                         .foregroundStyle(KTheme.red)
                 }
 
-                Button {
-                    parseAndGo()
-                } label: {
-                    Text("识别并打开记账页")
-                        .font(.k(16, .bold))
-                        .foregroundStyle(Color.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .background(
-                            text.trimmingCharacters(in: .whitespaces).isEmpty ? KTheme.textSecondary.opacity(0.4) : KTheme.primary,
-                            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        )
+                if pending.isEmpty {
+                    Button {
+                        parseAndGo()
+                    } label: {
+                        Text("识别")
+                            .font(.k(16, .bold))
+                            .foregroundStyle(Color.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .background(
+                                text.trimmingCharacters(in: .whitespaces).isEmpty ? KTheme.textSecondary.opacity(0.4) : KTheme.primary,
+                                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty)
+
+                    Text("本地识别：一笔直接打开记账页；多笔先列在这里，确认后一起记下。")
+                        .font(.k(11))
+                        .foregroundStyle(KTheme.textSecondary)
+                } else {
+                    ScrollView {
+                        VStack(spacing: 8) {
+                            ForEach(pending) { record in
+                                pendingRow(record)
+                            }
+                        }
+                    }
+                    .frame(maxHeight: 230)
+
+                    HStack(spacing: 10) {
+                        Button {
+                            pending = []
+                        } label: {
+                            Text("返回修改")
+                                .font(.k(15, .semibold))
+                                .foregroundStyle(KTheme.textSecondary)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 13)
+                                .background(KTheme.chipBg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        }
+                        .buttonStyle(.plain)
+
+                        Button {
+                            saveAllPending()
+                        } label: {
+                            Text("全部记下 \(pending.count) 笔")
+                                .font(.k(15, .bold))
+                                .foregroundStyle(Color.white)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 13)
+                                .background(KTheme.primary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
-                .buttonStyle(.plain)
-                .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty)
 
-                Text("当前为本地关键词识别：识别金额、分类与账户后自动填入记账页，确认后保存。")
-                    .font(.k(11))
-                    .foregroundStyle(KTheme.textSecondary)
-
-                Spacer()
+                Spacer(minLength: 0)
             }
             .padding(18)
             .navigationTitle("一句话记账")
@@ -572,36 +669,112 @@ struct QuickInputSheet: View {
             }
         }
         .presentationDetents([.medium])
+        .onAppear {
+            if !didAutoParse {
+                didAutoParse = true
+                if !initialText.isEmpty {
+                    text = initialText
+                    parseAndGo()
+                }
+            }
+        }
+    }
+
+    private func pendingRow(_ record: ParsedRecord) -> some View {
+        HStack(spacing: 10) {
+            Text(record.kind == .income ? "💰" : "🧾")
+                .font(.system(size: 18))
+                .frame(width: 36, height: 36)
+                .background(Color.white, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(record.note.isEmpty ? "未命名" : record.note)
+                    .font(.k(13, .semibold))
+                    .foregroundStyle(KTheme.textPrimary)
+                    .lineLimit(1)
+                HStack(spacing: 6) {
+                    if let categoryName = record.categoryName {
+                        Text(categoryName)
+                    }
+                    if let accountName = record.accountName {
+                        Text(accountName)
+                    }
+                }
+                .font(.k(11))
+                .foregroundStyle(KTheme.textSecondary)
+            }
+            Spacer(minLength: 4)
+            Text((record.kind == .income ? "+¥" : "-¥") + cleanAmountText(record.amount))
+                .font(.k(15, .bold))
+                .foregroundStyle(record.kind == .income ? KTheme.primary : KTheme.textPrimary)
+                .monospacedDigit()
+        }
+        .padding(10)
+        .background(KTheme.chipBg.opacity(0.7), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     private func parseAndGo() {
+        message = nil
         let source = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let pattern = #"\d+(\.\d+)?"#
-        guard let regex = try? NSRegularExpression(pattern: pattern),
-              let match = regex.firstMatch(in: source, range: NSRange(source.startIndex..., in: source)),
-              let range = Range(match.range, in: source) else {
-            message = "没有识别到金额，例如「午饭 25 微信」"
+        let records = LocalParser.parse(source, categories: categories, accounts: accounts, defaultKind: .expense)
+        guard !records.isEmpty else {
+            pending = []
+            message = "没有识别到金额，试试「午饭 25 微信」或「打车 18，奶茶 12」"
             return
         }
-
-        var number = String(source[range])
-        if number.hasPrefix(".") {
-            number = "0" + number
+        if records.count == 1 {
+            let found = makeContext(records[0])
+            dismiss()
+            onFound(found)
+        } else {
+            pending = records
         }
+    }
 
-        var category: Category? = nil
-        for hint in hints where source.contains(hint.keyword) {
-            if let matched = categories.first(where: { $0.type == .expense && $0.name == hint.name }) {
-                category = matched
-                break
+    private func makeContext(_ record: ParsedRecord) -> RecordContext {
+        let kind: RecordKind = record.kind == .income ? .income : .expense
+        let category = categories.first { item in
+            guard let name = record.categoryName else { return false }
+            return item.name == name && item.type == record.kind
+        }
+        let account = accounts.first { item in
+            guard let name = record.accountName else { return false }
+            return item.name == name
+        }
+        return RecordContext(
+            kind: kind,
+            category: category,
+            amountText: cleanAmountText(record.amount),
+            account: account,
+            note: record.note
+        )
+    }
+
+    private func saveAllPending() {
+        let book = resolveCurrentBook(books, appState.selectedBookUID)
+        for record in pending {
+            let category = categories.first { item in
+                guard let name = record.categoryName else { return false }
+                return item.name == name && item.type == record.kind
             }
+            let account = accounts.first { item in
+                guard let name = record.accountName else { return false }
+                return item.name == name
+            }
+            let entry = LedgerEntry(
+                amount: record.amount,
+                type: record.kind,
+                date: .now,
+                note: record.note,
+                category: category,
+                account: account,
+                book: book
+            )
+            modelContext.insert(entry)
         }
-
-        let account = accounts.first { source.localizedCaseInsensitiveContains($0.name) }
-
-        var found = RecordContext(kind: .expense, category: category, amountText: number, account: account)
-        found.note = source
+        try? modelContext.save()
+        let count = pending.count
+        pending = []
         dismiss()
-        onFound(found)
+        appState.showToast("已记下 \(count) 笔")
     }
 }
