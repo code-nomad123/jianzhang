@@ -23,6 +23,7 @@ struct HomeView: View {
     @Query(sort: \Category.sortOrder) private var categories: [Category]
     @Query(sort: \Book.sortOrder) private var books: [Book]
     @Query private var budgets: [Budget]
+    @Query(sort: \Account.createdAt) private var accounts: [Account]
 
     @State private var searchText = ""
     @State private var showSearch = false
