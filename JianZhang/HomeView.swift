@@ -170,8 +170,7 @@ struct HomeView: View {
         .sheet(isPresented: $showVoice, onDismiss: {
             if let voiceText = pendingVoiceText {
                 pendingVoiceText = nil
-                quickInputSeed = voiceText
-                showQuickInput = true
+                handleVoiceText(voiceText)
             }
         }) {
             VoiceRecordSheet { voiceText in
@@ -421,6 +420,80 @@ struct HomeView: View {
         .buttonStyle(.plain)
     }
 
+    // MARK: - 语音一句话：直接记下
+
+    private func handleVoiceText(_ text: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        let records = LocalParser.parse(trimmed, categories: categories, accounts: accounts, defaultKind: .expense)
+        guard !records.isEmpty else {
+            // 没听出金额，交给「一句话记账」让用户改一下
+            quickInputSeed = trimmed
+            showQuickInput = true
+            return
+        }
+        autoSave(records)
+    }
+
+    private func autoSave(_ records: [ParsedRecord]) {
+        let book = resolveCurrentBook(books, appState.selectedBookUID)
+        var accountCache: [String: Account] = [:]
+        for record in records {
+            let category = categories.first { $0.name == record.categoryName && $0.type == record.kind && !$0.isArchived }
+                ?? categories.first { $0.name == record.categoryName && $0.type == record.kind }
+                ?? categories.first { $0.name == (record.kind == .income ? "其他收入" : "其他") && $0.type == record.kind }
+                ?? categories.first { $0.type == record.kind && !$0.isArchived }
+                ?? categories.first { $0.type == record.kind }
+            let account = resolveAutoAccount(named: record.accountName, cache: &accountCache)
+            let entry = LedgerEntry(
+                amount: record.amount,
+                type: record.kind,
+                date: record.date,
+                note: record.note,
+                category: category,
+                account: account,
+                book: book
+            )
+            modelContext.insert(entry)
+        }
+        do {
+            try modelContext.save()
+        } catch {
+            appState.showToast("保存失败，请重试")
+            return
+        }
+        if records.count == 1, let record = records.first {
+            let categoryText = record.categoryName ?? (record.kind == .income ? "收入" : "支出")
+            appState.showToast("已记下：\(categoryText) ¥\(cleanAmountText(record.amount))")
+        } else {
+            appState.showToast("已记下 \(records.count) 笔")
+        }
+    }
+
+    /// 名字能在已有账户里找到就用；没找到（比如「招商卡」）自动建一个
+    private func resolveAutoAccount(named name: String?, cache: inout [String: Account]) -> Account? {
+        if let name, !name.isEmpty {
+            if let cached = cache[name] { return cached }
+            if let existing = accounts.first(where: { $0.name == name }) {
+                cache[name] = existing
+                return existing
+            }
+            let type = LocalParser.suggestedAccountType(for: name)
+            let maxSort = accounts.map(\.sortOrder).max() ?? 0
+            let account = Account(
+                name: name,
+                initialBalance: 0,
+                type: type,
+                colorHex: type == .credit ? "#FF9F0A" : "#2F7BFF",
+                sortOrder: maxSort + 1
+            )
+            modelContext.insert(account)
+            cache[name] = account
+            return account
+        }
+        return accounts.sorted { $0.sortOrder < $1.sortOrder }.first
+    }
+
     // MARK: - 删除
 
     private func delete(_ entry: LedgerEntry) {
@@ -578,7 +651,7 @@ struct QuickInputSheet: View {
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 14) {
-                Text("说一句话，比如「午饭 25 微信」或「打车 18，奶茶 12」")
+                Text("说一句话，比如「午饭 25 微信」「昨晚打车 28」或「发工资 8000 进招商卡」")
                     .font(.k(13))
                     .foregroundStyle(KTheme.textSecondary)
 
@@ -730,40 +803,60 @@ struct QuickInputSheet: View {
         }
     }
 
+    private func resolveAccount(named name: String?, cache: inout [String: Account]) -> Account? {
+        if let name, !name.isEmpty {
+            if let cached = cache[name] { return cached }
+            if let existing = accounts.first(where: { $0.name == name }) {
+                cache[name] = existing
+                return existing
+            }
+            let type = LocalParser.suggestedAccountType(for: name)
+            let maxSort = accounts.map(\.sortOrder).max() ?? 0
+            let account = Account(
+                name: name,
+                initialBalance: 0,
+                type: type,
+                colorHex: type == .credit ? "#FF9F0A" : "#2F7BFF",
+                sortOrder: maxSort + 1
+            )
+            modelContext.insert(account)
+            cache[name] = account
+            return account
+        }
+        return accounts.sorted { $0.sortOrder < $1.sortOrder }.first
+    }
+
     private func makeContext(_ record: ParsedRecord) -> RecordContext {
         let kind: RecordKind = record.kind == .income ? .income : .expense
         let category = categories.first { item in
             guard let name = record.categoryName else { return false }
             return item.name == name && item.type == record.kind
         }
-        let account = accounts.first { item in
-            guard let name = record.accountName else { return false }
-            return item.name == name
-        }
+        var cache: [String: Account] = [:]
+        let account = resolveAccount(named: record.accountName, cache: &cache)
         return RecordContext(
             kind: kind,
             category: category,
             amountText: cleanAmountText(record.amount),
             account: account,
-            note: record.note
+            note: record.note,
+            date: record.date
         )
     }
 
     private func saveAllPending() {
         let book = resolveCurrentBook(books, appState.selectedBookUID)
+        var cache: [String: Account] = [:]
         for record in pending {
             let category = categories.first { item in
                 guard let name = record.categoryName else { return false }
                 return item.name == name && item.type == record.kind
             }
-            let account = accounts.first { item in
-                guard let name = record.accountName else { return false }
-                return item.name == name
-            }
+            let account = resolveAccount(named: record.accountName, cache: &cache)
             let entry = LedgerEntry(
                 amount: record.amount,
                 type: record.kind,
-                date: .now,
+                date: record.date,
                 note: record.note,
                 category: category,
                 account: account,

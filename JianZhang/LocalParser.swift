@@ -8,6 +8,7 @@ struct ParsedRecord: Identifiable, Equatable {
     var categoryName: String?
     var accountName: String?
     var note: String
+    var date: Date = .now
 
     static func == (lhs: ParsedRecord, rhs: ParsedRecord) -> Bool {
         lhs.id == rhs.id
@@ -136,10 +137,81 @@ enum LocalParser {
     }
 
     static func guessAccountName(_ clause: String, accounts: [Account]) -> String? {
-        accounts
-            .filter { clause.localizedCaseInsensitiveContains($0.name) }
-            .sorted { $0.name.count > $1.name.count }
-            .first?.name
+        if let matched = accounts
+            .filter({ !$0.name.isEmpty && clause.localizedCaseInsensitiveContains($0.name) })
+            .sorted(by: { $0.name.count > $1.name.count })
+            .first {
+            return matched.name
+        }
+        return detectAccountName(in: clause)
+    }
+
+    /// 从一句话里识别账户名（已有账户没匹配上时，用来自动新建，如「招商卡」「花呗」）
+    static func detectAccountName(in text: String) -> String? {
+        let bankAliases: [(alias: String, canonical: String)] = [
+            ("招商", "招商"), ("招行", "招商"), ("工商", "工商"), ("工行", "工商"),
+            ("建设", "建设"), ("建行", "建设"), ("农业", "农业"), ("农行", "农业"),
+            ("中国", "中国"), ("中行", "中国"), ("交通", "交通"), ("交行", "交通"),
+            ("邮储", "邮储"), ("邮政", "邮政"), ("民生", "民生"), ("中信", "中信"),
+            ("光大", "光大"), ("兴业", "兴业"), ("浦发", "浦发"), ("平安", "平安"),
+            ("广发", "广发"), ("华夏", "华夏")
+        ]
+        for item in bankAliases {
+            for suffix in ["银行", "信用卡", "储蓄卡", "卡"] {
+                if text.contains(item.alias + suffix) {
+                    return item.canonical + suffix
+                }
+            }
+        }
+        for name in ["信用卡", "储蓄卡", "借记卡", "花呗", "白条", "云闪付", "微信", "支付宝", "现金"] where text.contains(name) {
+            return name
+        }
+        return nil
+    }
+
+    /// 根据账户名猜账户类型（自动新建账户时用）
+    static func suggestedAccountType(for name: String) -> AccountType {
+        if name.contains("信用") || name.contains("花呗") || name.contains("白条") { return .credit }
+        if name.contains("微信") || name.contains("支付宝") || name.contains("云闪付") { return .digital }
+        if name.contains("银行") || name.contains("卡") || name.contains("储蓄") || name.contains("借记") { return .debit }
+        if name.contains("现金") { return .cash }
+        if name.contains("股") || name.contains("基金") || name.contains("理财") || name.contains("证券") { return .investment }
+        return .other
+    }
+
+    /// 从一句话里识别日期（今天/昨晚/前天/上周五/周三等），没有就说 nil
+    static func guessDate(_ clause: String, now: Date = .now) -> Date? {
+        let calendar = Calendar.current
+        func shifted(_ days: Int) -> Date {
+            calendar.date(byAdding: .day, value: days, to: now) ?? now
+        }
+        if clause.contains("大前天") { return shifted(-3) }
+        if clause.contains("前天") { return shifted(-2) }
+        if clause.contains("昨天") || clause.contains("昨日") || clause.contains("昨晚") || clause.contains("昨夜") || clause.contains("昨儿") {
+            return shifted(-1)
+        }
+        if clause.contains("今天") || clause.contains("今日") || clause.contains("今晚") || clause.contains("今早") || clause.contains("今儿") || clause.contains("刚才") || clause.contains("刚刚") {
+            return now
+        }
+
+        let weekdayMap: [(suffix: String, value: Int)] = [
+            ("一", 2), ("二", 3), ("三", 4), ("四", 5), ("五", 6), ("六", 7), ("日", 1), ("天", 1)
+        ]
+        // 顺序很重要：「上周五」要先于「周五」匹配到
+        let prefixes = ["上周", "上星期", "上个星期", "上礼拜", "这周", "本周", "这星期", "这礼拜", "下星期", "下周", "下礼拜", "周", "星期", "礼拜"]
+        for prefix in prefixes {
+            for item in weekdayMap {
+                if clause.contains(prefix + item.suffix) {
+                    let current = calendar.component(.weekday, from: now)
+                    var diff = current - item.value
+                    if diff < 0 { diff += 7 }
+                    if prefix.hasPrefix("上") { return shifted(-diff - 7) }
+                    if prefix.hasPrefix("下") { return shifted(7 - diff) }
+                    return shifted(-diff)
+                }
+            }
+        }
+        return nil
     }
 
     /// 主入口：解析一句话为 0~N 笔草稿
@@ -152,18 +224,22 @@ enum LocalParser {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return [] }
         var records: [ParsedRecord] = []
+        var carriedDate: Date? = nil
         for clause in splitClauses(trimmed) {
             guard let amount = extractAmount(from: clause), amount > 0 else { continue }
             let kind = guessKind(clause)
             let categoryName = guessCategoryName(clause, kind: kind, categories: categories)
             let accountName = guessAccountName(clause, accounts: accounts)
+            let explicitDate = guessDate(clause)
+            if let explicitDate { carriedDate = explicitDate }
             records.append(
                 ParsedRecord(
                     amount: amount,
                     kind: kind,
                     categoryName: categoryName,
                     accountName: accountName,
-                    note: clause
+                    note: clause,
+                    date: explicitDate ?? carriedDate ?? Date()
                 )
             )
         }

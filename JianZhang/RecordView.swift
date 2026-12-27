@@ -33,7 +33,7 @@ struct RecordView: View {
         _selectedCategory = State(initialValue: ctx.category ?? entry?.category)
         _selectedAccount = State(initialValue: ctx.account ?? entry?.account)
         _toAccount = State(initialValue: nil)
-        _date = State(initialValue: entry?.date ?? .now)
+        _date = State(initialValue: entry?.date ?? ctx.date ?? .now)
         _note = State(initialValue: ctx.note ?? entry?.note ?? "")
         _showNoteField = State(initialValue: !(ctx.note ?? entry?.note ?? "").isEmpty)
     }

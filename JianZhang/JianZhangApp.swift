@@ -48,6 +48,7 @@ struct RecordContext: Identifiable {
     var amountText: String? = nil
     var account: Account? = nil
     var note: String? = nil
+    var date: Date? = nil
 
     init(
         entry: LedgerEntry? = nil,
@@ -55,7 +56,8 @@ struct RecordContext: Identifiable {
         category: Category? = nil,
         amountText: String? = nil,
         account: Account? = nil,
-        note: String? = nil
+        note: String? = nil,
+        date: Date? = nil
     ) {
         self.entry = entry
         self.kind = kind
@@ -63,6 +65,7 @@ struct RecordContext: Identifiable {
         self.amountText = amountText
         self.account = account
         self.note = note
+        self.date = date
     }
 }
 
@@ -171,14 +174,29 @@ struct RootView: View {
                 let type: TransactionType = kind == .income ? .income : .expense
                 let matched = allCategories.first { $0.name == categoryName && $0.type == type && !$0.isArchived }
                     ?? allCategories.first { $0.name == categoryName && $0.type == type }
-                appState.openRecord(
-                    RecordContext(
-                        kind: kind,
-                        category: matched,
-                        amountText: amountText,
-                        note: note
+                if let amount = Double(amountText), amount > 0 {
+                    let category = matched
+                        ?? allCategories.first { $0.name == (type == .income ? "其他收入" : "其他") && $0.type == type }
+                        ?? allCategories.first { $0.type == type && !$0.isArchived }
+                        ?? allCategories.first { $0.type == type }
+                    let allAccounts = (try? context.fetch(FetchDescriptor<Account>())) ?? []
+                    let account = allAccounts.sorted { $0.sortOrder < $1.sortOrder }.first
+                    let allBooks = (try? context.fetch(FetchDescriptor<Book>())) ?? []
+                    let book = resolveCurrentBook(allBooks, appState.selectedBookUID)
+                    let entry = LedgerEntry(
+                        amount: amount,
+                        type: type,
+                        date: .now,
+                        note: note ?? "",
+                        category: category,
+                        account: account,
+                        book: book
                     )
-                )
+                    context.insert(entry)
+                    try? context.save()
+                    let categoryText = category?.name ?? (type == .income ? "收入" : "支出")
+                    appState.showToast("已记下：\(categoryText) ¥\(cleanAmountText(amount))")
+                }
             }
         }
         if defaults.string(forKey: "pendingOpenRecord") != nil {

@@ -8,12 +8,17 @@ final class SpeechRecognizer: ObservableObject {
     @Published var status = ""
     @Published var errorMessage: String? = nil
 
+    /// 说完一句（静音自动结束或点「说完了」）后回调，只在识别到文字时触发
+    var onFinish: ((String) -> Void)?
+
     private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "zh-CN"))
     private let engine = AVAudioEngine()
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
     private var tapInstalled = false
     private var finishing = false
+    private var didNotify = false
+    private var silenceTimer: DispatchWorkItem?
 
     func reset() {
         transcript = ""
@@ -25,6 +30,7 @@ final class SpeechRecognizer: ObservableObject {
         errorMessage = nil
         transcript = ""
         status = "正在准备…"
+        didNotify = false
         SFSpeechRecognizer.requestAuthorization { [weak self] authStatus in
             DispatchQueue.main.async {
                 guard let self else { return }
@@ -78,15 +84,20 @@ final class SpeechRecognizer: ObservableObject {
             engine.prepare()
             try engine.start()
             isRecording = true
-            status = "正在听，请说…"
+            status = "正在听，说完会自动记下"
 
             task = recognizer.recognitionTask(with: newRequest) { [weak self] result, error in
                 DispatchQueue.main.async {
                     guard let self else { return }
                     if let result {
-                        self.transcript = result.bestTranscription.formattedString
+                        let text = result.bestTranscription.formattedString
+                        if text != self.transcript {
+                            self.transcript = text
+                        }
                         if result.isFinal {
                             self.finish()
+                        } else if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            self.scheduleSilenceCheck()
                         }
                     }
                     if error != nil, self.isRecording {
@@ -100,13 +111,36 @@ final class SpeechRecognizer: ObservableObject {
         }
     }
 
+    /// 说完后 1.8 秒没有再识别到新内容，就认为这句话说完了
+    private func scheduleSilenceCheck() {
+        silenceTimer?.cancel()
+        let item = DispatchWorkItem { [weak self] in
+            guard let self, self.isRecording else { return }
+            if !self.transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                self.finish()
+            }
+        }
+        silenceTimer = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8, execute: item)
+    }
+
+    /// 用户点「说完了」或取消
     func stop() {
+        finish()
+    }
+
+    /// 取消：不触发自动记账
+    func cancel() {
+        onFinish = nil
         finish()
     }
 
     private func finish() {
         guard !finishing else { return }
         finishing = true
+        silenceTimer?.cancel()
+        silenceTimer = nil
+        let wasRecording = isRecording
         if engine.isRunning { engine.stop() }
         if tapInstalled {
             engine.inputNode.removeTap(onBus: 0)
@@ -119,10 +153,16 @@ final class SpeechRecognizer: ObservableObject {
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         isRecording = false
         finishing = false
-        if transcript.isEmpty {
+
+        let finishedText = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
+        if finishedText.isEmpty {
             status = "没听清，再试一次吧"
-        } else {
-            status = "识别完成"
+            return
+        }
+        status = "识别完成"
+        if wasRecording, !didNotify {
+            didNotify = true
+            onFinish?(finishedText)
         }
     }
 }
@@ -130,17 +170,24 @@ final class SpeechRecognizer: ObservableObject {
 struct VoiceRecordSheet: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var speech = SpeechRecognizer()
+    @State private var hasSubmitted = false
 
     let onText: (String) -> Void
 
+    private var statusText: String {
+        if speech.isRecording { return "正在听，说完会自动记下" }
+        if !speech.status.isEmpty { return speech.status }
+        return "点下方按钮开始说话"
+    }
+
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 14) {
             Spacer(minLength: 8)
             Text("语音记账")
                 .font(.k(20, .bold))
                 .foregroundStyle(KTheme.textPrimary)
 
-            Text(speech.isRecording ? "正在听，请说，比如「午饭 25 微信」" : (speech.status.isEmpty ? "点下方按钮开始说话" : speech.status))
+            Text(statusText)
                 .font(.k(13, .semibold))
                 .foregroundStyle(KTheme.textSecondary)
 
@@ -152,15 +199,15 @@ struct VoiceRecordSheet: View {
                     .font(.system(size: 42, weight: .semibold))
                     .foregroundStyle(KTheme.primary)
             }
-            .padding(.vertical, 6)
+            .padding(.vertical, 4)
 
-            Text(speech.transcript.isEmpty ? "支持一句话多笔：「午饭 25，地铁 4 块」" : speech.transcript)
+            Text(speech.transcript.isEmpty ? "直接说一句，帮你自动记下\n例：「中午吃饭花了 35」「昨晚打车 28」「发工资 8000 进招商卡」" : speech.transcript)
                 .font(.k(speech.transcript.isEmpty ? 13 : 17, .semibold))
                 .foregroundStyle(speech.transcript.isEmpty ? KTheme.textSecondary : KTheme.textPrimary)
                 .multilineTextAlignment(.center)
                 .lineSpacing(3)
                 .padding(.horizontal, 24)
-                .frame(maxWidth: .infinity, minHeight: 66, alignment: .top)
+                .frame(maxWidth: .infinity, minHeight: 70, alignment: .top)
 
             if let error = speech.errorMessage {
                 Text(error)
@@ -174,7 +221,7 @@ struct VoiceRecordSheet: View {
 
             HStack(spacing: 10) {
                 Button {
-                    speech.stop()
+                    speech.cancel()
                     dismiss()
                 } label: {
                     Text("取消")
@@ -190,19 +237,7 @@ struct VoiceRecordSheet: View {
                     Button {
                         speech.stop()
                     } label: {
-                        Text("说完了")
-                            .font(.k(15, .bold))
-                            .foregroundStyle(Color.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 14)
-                            .background(KTheme.primary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    }
-                    .buttonStyle(.plain)
-                } else if speech.transcript.isEmpty {
-                    Button {
-                        speech.start()
-                    } label: {
-                        Text("开始说话")
+                        Text("说完了，记下")
                             .font(.k(15, .bold))
                             .foregroundStyle(Color.white)
                             .frame(maxWidth: .infinity)
@@ -215,22 +250,7 @@ struct VoiceRecordSheet: View {
                         speech.reset()
                         speech.start()
                     } label: {
-                        Text("重说")
-                            .font(.k(15, .semibold))
-                            .foregroundStyle(KTheme.textSecondary)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 14)
-                            .background(KTheme.chipBg, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    }
-                    .buttonStyle(.plain)
-
-                    Button {
-                        let text = speech.transcript
-                        speech.stop()
-                        onText(text)
-                        dismiss()
-                    } label: {
-                        Text("用这句话记账")
+                        Text(speech.transcript.isEmpty ? "开始说话" : "重说")
                             .font(.k(15, .bold))
                             .foregroundStyle(Color.white)
                             .frame(maxWidth: .infinity)
@@ -243,11 +263,18 @@ struct VoiceRecordSheet: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 20)
         }
-        .presentationDetents([.height(520)])
+        .presentationDetents([.height(540)])
         .onAppear {
+            speech.onFinish = { text in
+                guard !hasSubmitted else { return }
+                hasSubmitted = true
+                onText(text)
+                dismiss()
+            }
             speech.start()
         }
         .onDisappear {
+            speech.onFinish = nil
             speech.stop()
         }
     }
