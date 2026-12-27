@@ -52,25 +52,59 @@ enum ChatAI {
     static var availabilityNote: String {
         if #available(iOS 26.0, *) {
             let status = AppleChatModel.availability()
-            return status.isAvailable ? "Apple 智能 · 端侧大模型" : (status.reason ?? "本地规则分析")
+            return status.isAvailable ? "正在自检 Apple 智能模型…" : (status.reason ?? "本地规则分析")
         }
-        return "本地规则分析"
+        return "系统低于 iOS 26，使用本地规则分析"
+    }
+
+    static func shortError(_ error: Error) -> String {
+        let text = String(describing: error).replacingOccurrences(of: "\n", with: " ")
+        return text.count > 90 ? String(text.prefix(90)) + "…" : text
+    }
+
+    /// 打开对话框时自检一次：真的让系统模型回答一句，确认模型能连通
+    @MainActor
+    static func probe() async -> String {
+        if #available(iOS 26.0, *) {
+            let status = AppleChatModel.availability()
+            guard status.isAvailable else { return status.reason ?? "当前为本地规则分析" }
+            do {
+                let reply = try await AppleChatModel.respond(
+                    instructions: "你是连通性测试助手，只回复「就绪」两个字，不要输出其他内容。",
+                    prompt: "请回复：就绪"
+                )
+                let trimmed = reply.trimmingCharacters(in: .whitespacesAndNewlines)
+                return trimmed.isEmpty ? "系统模型返回空内容，改用本地规则分析" : "✓ 已接通 Apple 智能端侧模型"
+            } catch {
+                return "系统模型调用失败：\(shortError(error))，改用本地规则分析"
+            }
+        }
+        return "系统低于 iOS 26，使用本地规则分析"
     }
 
     @MainActor
     static func answer(question: String, instructions: String, prompt: String, snapshot: ChatSnapshot) async -> ChatResult {
+        var failure: String?
         if #available(iOS 26.0, *) {
-            if AppleChatModel.availability().isAvailable {
+            let status = AppleChatModel.availability()
+            if status.isAvailable {
+                let started = Date()
                 do {
                     let text = try await AppleChatModel.respond(instructions: instructions, prompt: prompt)
                     let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
                     if !trimmed.isEmpty {
-                        return ChatResult(text: trimmed, note: "由 Apple 智能端侧模型生成 · 数据只在本机")
+                        let ms = Int(Date().timeIntervalSince(started) * 1000)
+                        return ChatResult(text: trimmed, note: "✓ Apple 智能端侧模型生成 · 本机 · \(ms)ms")
                     }
+                    failure = "模型返回空内容"
                 } catch {
-                    // 模型调用失败时回退到本地规则分析
+                    failure = shortError(error)
                 }
+            } else {
+                failure = status.reason ?? "系统模型不可用"
             }
+        } else {
+            failure = "系统低于 iOS 26"
         }
         let fallback = LocalAssistant.answer(
             question: question,
@@ -79,7 +113,7 @@ enum ChatAI {
             goals: snapshot.goals,
             categories: snapshot.categories
         )
-        return ChatResult(text: fallback, note: "本地规则分析（未调用大模型）")
+        return ChatResult(text: fallback, note: "本地规则分析（系统模型：\(failure ?? "未调用")）")
     }
 }
 
@@ -149,6 +183,7 @@ struct ChatOverlayView: View {
     @State private var isResponding = false
     @State private var keyboardHeight: CGFloat = 0
     @State private var expandedThinking: Set<UUID> = []
+    @State private var modelStatus: String = ChatAI.availabilityNote
     @FocusState private var inputFocused: Bool
     @StateObject private var speech = SpeechRecognizer()
 
@@ -176,10 +211,6 @@ struct ChatOverlayView: View {
 
     private var canSend: Bool {
         !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isResponding
-    }
-
-    private var modelNote: String {
-        ChatAI.availabilityNote
     }
 
     var body: some View {
@@ -220,6 +251,10 @@ struct ChatOverlayView: View {
             speech.onFinish = { text in
                 input = text
                 send(text)
+            }
+            Task {
+                let status = await ChatAI.probe()
+                modelStatus = status
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
                 if appState.showChat {
@@ -327,11 +362,11 @@ struct ChatOverlayView: View {
                 Text(turns.isEmpty ? "有什么要问我的？" : "猪猪助手")
                     .font(.k(20, .heavy))
                     .foregroundStyle(KTheme.textPrimary)
-                Text(modelNote)
+                Text(modelStatus)
                     .font(.k(10, .semibold))
-                    .foregroundStyle(KTheme.textSecondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .foregroundStyle(modelStatus.hasPrefix("✓") ? KTheme.green : (modelStatus.hasPrefix("正在") ? KTheme.textSecondary : KTheme.orange))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
             }
             Spacer(minLength: 4)
 
