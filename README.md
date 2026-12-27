@@ -6,16 +6,16 @@
 - 最低系统：iOS 17.0
 - 工程：`JianZhang.xcodeproj`，一个 target `JianZhang`，Bundle ID `com.self.jianzhang`
 
-## 功能
+## 功能（v1.1 / P0 咔皮风重构）
 
 | 模块 | 内容 |
 | --- | --- |
-| 流水（首页） | 本月支出/收入/结余概览；按天分组的流水列表；左上搜索（备注/分类）；右上 + 记一笔；点击流水进入编辑；左滑删除 |
-| 记一笔 | 支出/收入切换、金额、分类（随类型过滤）、账户、日期、备注；金额大于 0 且已选分类才可保存 |
-| 统计 | 可按月切换（不能切到未来月份）；本月支出构成环形图 + 分类占比列表；近 12 个月支出柱状图 |
-| 预算 | 本月总预算进度条（剩余/超支提示）；每个支出分类的预算进度；「编辑」里为总额和各分类填预算，留空即取消 |
-| 设置 | 分类管理（增/删，图标与颜色可选）、账户管理（增/删，可设初始余额）、导出 CSV、版本与说明 |
-| 首次启动 | 自动预置 4 个账户（现金/微信/支付宝/银行卡）、10 个支出分类、4 个收入分类 |
+| 账单（首页） | 渐变背景 + 悬浮胶囊底栏；摘要卡（本月支出/预算进度）、极速输入条（一句话自动解析金额与分类）、常用分类圆角图标、按天分组的卡片流水；支持多账本切换、搜索、左滑删除、点击编辑 |
+| 记一笔 | 全屏记账页：支出/收入/转账 分段、5 列分类网格、大号金额、自定义数字键盘（00/小数点/删除/保存）、日期滚轮、账户（转账时选从/到）、备注快捷标签；转账记两条流水并排除统计 |
+| 复盘 | 周/月/年切换与前后翻页、预算健康卡（今日预算剩余/接近警戒线/超支）、周/月/年柱状图、带趋势线的收支走势、净流入/流出与环比、分类构成环形图（SectorMark）、本地洞察卡 |
+| 预算（规划） | 月份切换、总预算进度条 + 分类分段彩条、各分类预算、动态日预算（按剩余天数均摊）、「用近 3 月均值生成」、预算编辑页 |
+| 我的 | 统计卡（已记账天数/流水笔数/账本数）、账本切换与管理（新建/改名/换图标颜色/设为默认/删除并迁移数据）、分类管理、账户管理、导出 CSV、关于 |
+| 首次启动 | 自动预置默认账本、4 个账户（现金/微信/支付宝/银行卡）、10 个支出分类、4 个收入分类 |
 
 ## 运行步骤（需要一台 Mac + Xcode 15 或更新版本）
 
@@ -44,16 +44,20 @@
 JianZhang/
 ├── .github/workflows/build-ipa.yml GitHub Actions 云端编译脚本（选项一：没有 Mac）
 ├── JianZhang.xcodeproj/            Xcode 工程文件（project.pbxproj + 工作区）
+├── docs/KAPI_STYLE_DESIGN.md       咔皮风格改版设计文档（P0/P1/P2 范围）
 ├── JianZhang/
-│   ├── JianZhangApp.swift          入口：ModelContainer、TabView 四个页签、首次启动预置数据
-│   ├── Models.swift                数据模型：Account / Category / LedgerEntry / Budget、TransactionType、seedIfNeeded
-│   ├── Support.swift               小工具：日期分组标题、金额格式化、十六进制颜色
-│   ├── HomeView.swift              首页流水：月概览、分组列表、搜索、删除、添加入口
-│   ├── EntryFormView.swift         记一笔 / 编辑流水表单
-│   ├── StatisticsView.swift        统计：分类环形图、近 12 个月柱状图
-│   ├── BudgetView.swift            预算：总预算与分类预算进度、预算编辑页
-│   ├── SettingsView.swift          设置：分类管理、账户管理、CSV 导出
-│   └── Assets.xcassets/            App 图标（橙色渐变 + ¥）与主题色 AccentColor
+│   ├── JianZhangApp.swift          入口：ModelContainer、AppState、RootView 四页签 + 悬浮底栏 + Toast
+│   ├── Models.swift                数据模型：Book / Account / Category / LedgerEntry / Budget、RecordKind、seedIfNeeded
+│   ├── Support.swift               小工具：日期分组标题、金额格式化、十六进制颜色、账本匹配/解析
+│   ├── Theme.swift                 配色、背景渐变、卡片样式、圆角字体
+│   ├── Components.swift            分类图标、胶囊分段、进度条、分段彩条、数字键盘、底部胶囊栏、Toast 等
+│   ├── HomeView.swift              账单首页：摘要卡、极速输入条、常用分类、按天分组流水卡
+│   ├── RecordView.swift            全屏记一笔：支出/收入/转账、分类网格、数字键盘、日期/账户/备注
+│   ├── ReviewView.swift            复盘：预算健康卡、周/月/年图表、趋势、环形图、洞察
+│   ├── PlanView.swift              预算规划：总预算、分类预算、动态日预算、均值生成、编辑页
+│   ├── MyView.swift                我的：统计、账本切换/管理/编辑、工具入口、关于
+│   ├── SettingsView.swift          分类管理、账户管理、CSV 导出、编辑页
+│   └── Assets.xcassets/            App 图标（蓝色渐变 + ¥）与主题色 AccentColor
 └── README.md                       本说明
 ```
 
@@ -87,7 +91,7 @@ JianZhang/
 6. iOS 16 及以上：打开 *设置 → 隐私与安全性 → 开发者模式*，重启手机。
 7. 桌面出现「简账」图标，打开即可使用。
 
-注意：Sideloadly 对免费 Apple ID 会给 App 包名自动加一段后缀。以后重签时保持相同的设置 / 相同的包名并覆盖安装，账目数据会保留；包名变了会变成另一个 App，读到的是空数据。
+注意：Sideloadly 对免费 Apple ID 会给 App 包名自动加一段后缀（如 `com.self.jianzhang.MGG25BUK4C`）。在 iOS 27.3 的 iPhone 上实测，这个自动后缀的包名会在安装“验证应用”阶段报 `device error 13.0`；在 Sideloadly 的 **Advanced Options** 里取消勾选 *Use automatic bundle ID*，手动填 `com.hyj.jianzhang`，即可一次装成功。以后重签/更新保持同一个手动包名并覆盖安装，账目数据会保留；包名变了会变成另一个 App，读到的是空数据。
 
 ### 7 天到期后
 
@@ -101,6 +105,8 @@ JianZhang/
 - 如果这台 iPhone 的系统版本正好在 TrollStore 支持范围内，未签名 ipa 可以免签名永久安装；否则按上面步骤走。
 - 免费签名同时最多 3 个自签 App；未签名 ipa 要经过签名工具用你的 Apple ID 签一次才能装进手机。
 
-## 尚未验证的部分
+## 构建与验证状态
 
-这套工程是在 Windows 上生成的文件（本机没有 Xcode 工具链），已通过工程解析校验（对象引用一致、编译设置正确）与源码括号检查，**还没有在 Mac 上用 Xcode 实际编译过**。第一次打开时如果遇到编译报错或警告，把报错内容发出来即可逐条修正。
+- 本仓库在 Windows 上生成工程文件，由 GitHub Actions（macos-15，Xcode 16.4 / iOS SDK 18.5）实际编译：v1.1（P0 重构）构建已成功（run 52097616568），产物 `JianZhang-unsigned.ipa` 约 790 KB，信息校验通过（版本 1.1 / build 2，最低 iOS 17.0，arm64）。
+- v1.0 曾通过 Sideloadly 手动包名 `com.hyj.jianzhang` 安装到 iPhone（iOS 27.3）并正常运行。
+- v1.1 的界面与交互尚未在真机上逐项验证，实际安装后有问题按反馈修正。
