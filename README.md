@@ -6,15 +6,22 @@
 - 最低系统：iOS 17.0
 - 工程：`JianZhang.xcodeproj`，一个 target `JianZhang`，Bundle ID `com.self.jianzhang`
 
-## 功能（v1.1 / P0 咔皮风重构）
+## 功能（v1.2）
 
 | 模块 | 内容 |
 | --- | --- |
-| 账单（首页） | 渐变背景 + 悬浮胶囊底栏；摘要卡（本月支出/预算进度）、极速输入条（一句话自动解析金额与分类）、常用分类圆角图标、按天分组的卡片流水；支持多账本切换、搜索、左滑删除、点击编辑 |
+| 账单（首页） | 渐变背景 + 悬浮胶囊底栏；摘要卡（本月支出/预算进度）、极速输入条（一句话自动解析金额与分类，支持一句话记多笔、语音、截图/拍照识别）、常用分类圆角图标、按天分组的卡片流水、手账入口卡；支持多账本切换、搜索、左滑删除、点击编辑 |
 | 记一笔 | 全屏记账页：支出/收入/转账 分段、5 列分类网格、大号金额、自定义数字键盘（00/小数点/删除/保存）、日期滚轮、账户（转账时选从/到）、备注快捷标签；转账记两条流水并排除统计 |
 | 复盘 | 周/月/年切换与前后翻页、预算健康卡（今日预算剩余/接近警戒线/超支）、周/月/年柱状图、带趋势线的收支走势、净流入/流出与环比、分类构成环形图（SectorMark）、本地洞察卡 |
-| 预算（规划） | 月份切换、总预算进度条 + 分类分段彩条、各分类预算、动态日预算（按剩余天数均摊）、「用近 3 月均值生成」、预算编辑页 |
-| 我的 | 统计卡（已记账天数/流水笔数/账本数）、账本切换与管理（新建/改名/换图标颜色/设为默认/删除并迁移数据）、分类管理、账户管理、导出 CSV、关于 |
+| 预算 / 目标 / 固定支出 | 计划页分三段：预算（月份切换、总预算进度条 + 分类分段彩条、各分类预算、动态日预算 7 列日历、「用近 3 月均值生成」）；目标（储蓄目标卡片、进度、存入/取出可关联账户且不计收支、截止日期、完成标记）；固定支出（每天/周/月/年规则、开关、本地 9:00 通知、点击提醒直接预填记一笔） |
+| 资产 | 净资产 / 总资产 / 负债汇总，账户类型（现金/电子钱包/储蓄卡/信用卡/投资/其他），余额随流水与储蓄记录自动计算，新增/编辑/删除账户 |
+| 手账 | 待办 / 日记 / 想法 / 心情四类笔记，待办可勾选完成，按类型筛选 |
+| 账单导入 | 微信 / 支付宝 CSV 账单导入：自动识别编码（UTF-8 / GB18030）、跳过非收支流水、疑似重复标记、自动猜分类与账户，只在本机解析 |
+| 备份与恢复 | 导出 / 导入 JSON 全量备份（账本、账户、分类、流水、预算、目标、储蓄记录、固定支出、手账），按名称合并恢复 |
+| 简账助手 | 本地规则问答：预算、分类支出、目标进度、最大一笔、哪天花最多、今天/昨天、平均、收入、省钱建议 |
+| 语音 / 截图记账 | 系统语音识别转文字后自动解析；相册选图或拍照，Vision OCR 识别后解析 |
+| 快捷指令 | 「快捷指令」App 里可用“打开简账记一笔”或预填金额/类型/分类/备注的“记一笔（简账）”本地 App Intents |
+| 我的 | 统计卡（已记账天数/总流水/账本数）、资产汇总卡、账本切换与管理（新建/改名/换图标颜色/设为默认/删除并迁移数据）、工具入口（资产管理/手账/账单导入/简账助手/分类管理/账户管理/导出 CSV/备份与恢复）、关于 |
 | 首次启动 | 自动预置默认账本、4 个账户（现金/微信/支付宝/银行卡）、10 个支出分类、4 个收入分类 |
 
 ## 运行步骤（需要一台 Mac + Xcode 15 或更新版本）
@@ -46,27 +53,40 @@ JianZhang/
 ├── JianZhang.xcodeproj/            Xcode 工程文件（project.pbxproj + 工作区）
 ├── docs/KAPI_STYLE_DESIGN.md       咔皮风格改版设计文档（P0/P1/P2 范围）
 ├── JianZhang/
-│   ├── JianZhangApp.swift          入口：ModelContainer、AppState、RootView 四页签 + 悬浮底栏 + Toast
-│   ├── Models.swift                数据模型：Book / Account / Category / LedgerEntry / Budget、RecordKind、seedIfNeeded
-│   ├── Support.swift               小工具：日期分组标题、金额格式化、十六进制颜色、账本匹配/解析
+│   ├── JianZhangApp.swift          入口：ModelContainer、AppState、RootView 四页签 + 悬浮底栏 + Toast + 快捷指令/通知接入
+│   ├── Models.swift                数据模型：Book / Account / Category / LedgerEntry / Budget / Goal / SavingsRecord / RecurringRule / NoteItem、seedIfNeeded
+│   ├── Support.swift               小工具：日期、金额格式化、十六进制颜色、账本匹配、账户余额、固定支出日期计算
 │   ├── Theme.swift                 配色、背景渐变、卡片样式、圆角字体
-│   ├── Components.swift            分类图标、胶囊分段、进度条、分段彩条、数字键盘、底部胶囊栏、Toast 等
-│   ├── HomeView.swift              账单首页：摘要卡、极速输入条、常用分类、按天分组流水卡
+│   ├── Components.swift            分类图标、胶囊分段、进度条、分段彩条、数字键盘、底部胶囊栏、Toast、空状态、账本切换菜单
+│   ├── LocalParser.swift           一句话 / OCR 文本的本地解析（金额、类型、分类、账户、多笔拆分）
+│   ├── NotificationManager.swift   固定支出本地通知
+│   ├── Intents.swift               快捷指令 App Intents
+│   ├── HomeView.swift              账单首页：摘要卡、极速输入条（多笔/语音/截图）、常用分类、按天分组流水卡、手账入口
 │   ├── RecordView.swift            全屏记一笔：支出/收入/转账、分类网格、数字键盘、日期/账户/备注
 │   ├── ReviewView.swift            复盘：预算健康卡、周/月/年图表、趋势、环形图、洞察
-│   ├── PlanView.swift              预算规划：总预算、分类预算、动态日预算、均值生成、编辑页
-│   ├── MyView.swift                我的：统计、账本切换/管理/编辑、工具入口、关于
-│   ├── SettingsView.swift          分类管理、账户管理、CSV 导出、编辑页
+│   ├── PlanView.swift              计划：预算 / 目标 / 固定支出 三段
+│   ├── GoalView.swift              储蓄目标与存入/取出记录
+│   ├── RecurringView.swift         固定支出/收入规则与提醒
+│   ├── MyView.swift                我的：统计、资产卡、账本切换/管理/编辑、工具入口、关于
+│   ├── AssetsView.swift            资产总览与账户编辑
+│   ├── JournalView.swift           手账（待办/日记/想法/心情）
+│   ├── ImportView.swift            微信/支付宝 CSV 账单导入
+│   ├── BackupView.swift            JSON 全量备份与恢复
+│   ├── AssistantView.swift         简账助手（本地规则问答）
+│   ├── VoiceRecordView.swift       语音记账（Speech + AVAudioEngine）
+│   ├── OCRRecordView.swift         截图/拍照记账（Vision OCR）
+│   ├── SettingsView.swift          分类管理（含归档）、账户管理、CSV 导出
 │   └── Assets.xcassets/            App 图标（蓝色渐变 + ¥）与主题色 AccentColor
 └── README.md                       本说明
 ```
 
 ## 数据怎么存
 
-- 全部存在手机本地 `Application Support` 下的 SwiftData（SQLite）数据库里。
-- 四个模型：`Account`（账户）、`Category`（分类）、`LedgerEntry`（一笔流水）、`Budget`（某个月某分类或总额的预算，`category == nil` 表示总额）。
-- 删除分类或账户时，相关流水保留，对应字段置空（显示「未分类」或隐藏账户名）。
-- 导出：设置 → 导出数据 → 导出 CSV 文件，可存到「文件」App，带 BOM 头，Excel / Numbers 直接打开不乱码。
+- 全部存在手机本地 `Application Support` 下的 SwiftData（SQLite）数据库里，不联网、不上传。
+- 九个模型：`Book`（账本）、`Account`（账户）、`Category`（分类）、`LedgerEntry`（流水）、`Budget`（预算）、`Goal`（储蓄目标）、`SavingsRecord`（存入/取出记录）、`RecurringRule`（固定支出/收入规则）、`NoteItem`（手账条目）。
+- 删除分类或账户时，相关流水保留，对应字段置空（显示「未分类」或隐藏账户名）；分类还支持归档（不再出现在记账选择里，但历史记录照常显示）。
+- 转账的两条腿、目标存入/取出都排除在收支统计之外。
+- 导出：我的 → 导出数据 → CSV（带 BOM，Excel / Numbers 可直接打开）；备份与恢复 → JSON 全量备份。
 
 ## 没有 Mac 时：云端编译 + Windows 端签名安装
 
@@ -107,6 +127,6 @@ JianZhang/
 
 ## 构建与验证状态
 
-- 本仓库在 Windows 上生成工程文件，由 GitHub Actions（macos-15，Xcode 16.4 / iOS SDK 18.5）实际编译：v1.1（P0 重构）构建已成功（run 52097616568），产物 `JianZhang-unsigned.ipa` 约 790 KB，信息校验通过（版本 1.1 / build 2，最低 iOS 17.0，arm64）。
-- v1.0 曾通过 Sideloadly 手动包名 `com.hyj.jianzhang` 安装到 iPhone（iOS 27.3）并正常运行。
-- v1.1 的界面与交互尚未在真机上逐项验证，实际安装后有问题按反馈修正。
+- 本仓库在 Windows 上生成工程文件，由 GitHub Actions（macos-15，Xcode 16.4 / iOS SDK 18.5）实际编译：v1.2（全部功能）构建已成功（run 52101282726），产物 `JianZhang-unsigned.ipa` 约 1.42 MB（1,491,657 字节，SHA256 `79C68D02577CD01CC979482402DF8FCB7AFC7AF8A7AD53F36D5E76EF94644438`），信息校验通过（版本 1.2 / build 3，最低 iOS 17.0，arm64，含麦克风/语音识别/相机三条权限说明）。
+- v1.0 曾通过 Sideloadly 手动包名 `com.hyj.jianzhang` 安装到 iPhone（iOS 27.3）并正常运行；v1.1（run 52097616568）与 v1.2 已产出未签名 ipa，待覆盖安装后逐项验证。
+- v1.2 的界面与交互尚未在真机上逐项验证，实际安装后有问题按反馈修正。
