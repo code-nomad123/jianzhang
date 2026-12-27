@@ -129,6 +129,6 @@ JianZhang/
 
 ## 构建与验证状态
 
-- 本仓库在 Windows 上生成工程文件，由 GitHub Actions（macos-15，Xcode 16.4 / iOS SDK 18.5）实际编译：v1.3（图标换成方案 A 猪猪存钱罐）构建已成功（run 52102866729），产物 `JianZhang-unsigned.ipa` 约 1.73 MB（1,814,915 字节，SHA256 `6A9E2EE2F15E940C5D78C7410C1ACA26C8E104E1CADCD46510F2BD7AE0D971DF`），信息校验通过（版本 1.3 / build 4，最低 iOS 17.0，arm64，含麦克风/语音识别/相机三条权限说明）；已解码包内编译后的 App 图标确认是粉猪 + 金币图案。
-- v1.0 曾通过 Sideloadly 手动包名 `com.hyj.jianzhang` 安装到 iPhone（iOS 27.3）并正常运行；v1.2（run 52101282726）、v1.3（run 52102866729）已产出未签名 ipa，待覆盖安装后逐项验证。
-- v1.3 的界面与交互尚未在真机上逐项验证，实际安装后有问题按反馈修正。
+- 本仓库在 Windows 上生成工程文件，由 GitHub Actions（macos-15，Xcode 16.4 / iOS SDK 18.5）实际编译：v1.4（改名猪猪简账 + 粉猪存钱罐图标）构建已成功（run 52106714526），产物 `JianZhang-unsigned.ipa` 约 1.73 MB（1,814,892 字节，SHA256 `A5FC0A428936D4E905C1501F2DE672C243D3728B56F39ACD67E79174F5B322D9`），信息校验通过：显示名 `猪猪简账`，版本 1.4 / build 5，最低 iOS 17.0，三条权限说明均已改为「猪猪简账」；包内编译后的 App 图标与 v1.3 相同（粉猪 + 金币）。此前一次 v1.4 构建（run 52104889388）因 GitHub 托管 runner 排队超时被系统取消（"The job was not acquired by Runner of type hosted even after multiple attempts"），重新推送后构建成功。
+- v1.0 曾通过 Sideloadly 手动包名 `com.hyj.jianzhang` 安装到 iPhone（iOS 27.3）并正常运行；v1.1（run 52097616568）、v1.2（run 52101282726）、v1.3（run 52102866729）、v1.4（run 52106714526）均已产出未签名 ipa，待覆盖安装后逐项验证。
+- v1.4 的界面与交互尚未在真机上逐项验证，实际安装后有问题按反馈修正。
