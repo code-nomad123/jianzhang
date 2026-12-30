@@ -77,6 +77,7 @@ final class AppState: ObservableObject {
     @Published var toast: ToastMessage? = nil
     @Published var showChat = false
     @Published var chatQuestion: String? = nil
+    @Published var showSidebar = false
 
     func openRecord(_ context: RecordContext = RecordContext()) {
         recordContext = context
@@ -133,10 +134,8 @@ struct RootView: View {
                 Color.clear.frame(height: keyboardVisible ? 0 : 64)
             }
 
-            KTabBar(selected: $appState.selectedTab) {
-                appState.openRecord()
-            }
-            .ignoresSafeArea(.keyboard, edges: .bottom)
+            KTabBar(selected: $appState.selectedTab)
+                .ignoresSafeArea(.keyboard, edges: .bottom)
         }
         .blur(radius: appState.showChat ? 12 : 0)
         .environmentObject(appState)
@@ -149,6 +148,21 @@ struct RootView: View {
             }
         }
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: appState.toast)
+        .overlay(alignment: .leading) {
+            if appState.showSidebar {
+                ZStack(alignment: .leading) {
+                    Color.black.opacity(0.22)
+                        .ignoresSafeArea()
+                        .contentShape(Rectangle())
+                        .onTapGesture { appState.showSidebar = false }
+                    SidebarView()
+                        .environmentObject(appState)
+                        .transition(.move(edge: .leading))
+                }
+                .transition(.opacity)
+            }
+        }
+        .animation(.spring(response: 0.32, dampingFraction: 0.86), value: appState.showSidebar)
         .overlay {
             if appState.showChat {
                 ChatOverlayView()

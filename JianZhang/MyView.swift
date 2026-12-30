@@ -19,10 +19,23 @@ struct MyView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("我的")
-                        .font(.k(28, .heavy))
-                        .foregroundStyle(KTheme.textPrimary)
-                        .padding(.top, 6)
+                    HStack(spacing: 10) {
+                        Button {
+                            appState.showSidebar = true
+                        } label: {
+                            Image(systemName: "line.3.horizontal")
+                                .font(.system(size: 17, weight: .semibold))
+                                .foregroundStyle(KTheme.textPrimary)
+                                .frame(width: 36, height: 36)
+                                .contentShape(Circle())
+                                .kGlass(Circle(), interactive: true)
+                        }
+                        .buttonStyle(.plain)
+                        Text("我的")
+                            .font(.k(28, .heavy))
+                            .foregroundStyle(KTheme.textPrimary)
+                    }
+                    .padding(.top, 6)
                     statsCard
                     AssetSummaryCard()
                     booksCard
@@ -232,7 +245,7 @@ struct MyView: View {
                     .font(.k(15, .bold))
                     .foregroundStyle(KTheme.textPrimary)
                 Spacer()
-                Text("v1.15")
+                Text("v1.16")
                     .font(.k(12, .semibold))
                     .foregroundStyle(KTheme.textSecondary)
             }

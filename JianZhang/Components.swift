@@ -229,54 +229,19 @@ struct KPressStyle: ButtonStyle {
 
 struct KTabBar: View {
     @Binding var selected: RootTab
-    var onPlus: () -> Void
 
-    private let firstPair: [(RootTab, String, String)] = [
+    private let items: [(RootTab, String, String)] = [
         (.home, "账单", "list.bullet.rectangle.portrait"),
-        (.review, "复盘", "chart.pie.fill")
-    ]
-    private let secondPair: [(RootTab, String, String)] = [
-        (.plan, "预算", "target"),
         (.me, "我的", "person.crop.circle")
     ]
 
     var body: some View {
         HStack(spacing: 0) {
-            tabButton(firstPair[0])
-            tabButton(firstPair[1])
-            Button(action: onPlus) {
-                Image(systemName: "plus")
-                    .font(.system(size: 22, weight: .bold))
-                    .foregroundStyle(Color.white)
-                    .frame(width: 52, height: 52)
-                    .background(
-                        Circle().fill(
-                            LinearGradient(
-                                colors: [Color(hex: "#3F8CFF"), KTheme.primaryDeep],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                    )
-                    .overlay(
-                        Circle().stroke(
-                            LinearGradient(
-                                colors: [Color.white.opacity(0.85), Color.white.opacity(0.15)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: 1
-                        )
-                    )
-                    .shadow(color: KTheme.primary.opacity(0.45), radius: 12, x: 0, y: 6)
-                    .contentShape(Circle())
+            ForEach(items, id: \.0) { item in
+                tabButton(item)
             }
-            .buttonStyle(KPressStyle())
-            .frame(maxWidth: .infinity)
-            tabButton(secondPair[0])
-            tabButton(secondPair[1])
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 18)
         .padding(.vertical, 8)
         .kGlass(Capsule())
         .padding(.horizontal, 22)

@@ -3,6 +3,9 @@ import SwiftData
 import UniformTypeIdentifiers
 
 struct SettingsView: View {
+    @Environment(\.dismiss) private var dismiss
+    var isSheet = false
+
     var body: some View {
         NavigationStack {
             List {
@@ -31,6 +34,13 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("设置")
+            .toolbar {
+                if isSheet {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("关闭") { dismiss() }
+                    }
+                }
+            }
         }
     }
 }

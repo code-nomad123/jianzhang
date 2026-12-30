@@ -230,6 +230,17 @@ struct HomeView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 10) {
+                Button {
+                    openSidebar()
+                } label: {
+                    Image(systemName: "line.3.horizontal")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(KTheme.textPrimary)
+                        .frame(width: 36, height: 36)
+                        .contentShape(Circle())
+                        .kGlass(Circle(), interactive: true)
+                }
+                .buttonStyle(.plain)
                 BookSwitchMenu()
                 Spacer()
                 Button {
@@ -426,10 +437,14 @@ struct HomeView: View {
         return String(format: "%.2f", value)
     }
 
+    private func openSidebar() {
+        appState.showSidebar = true
+    }
+
     // MARK: - 底部聊天式输入条
 
     private var chatBar: some View {
-        HStack(alignment: .bottom, spacing: 8) {
+        HStack(spacing: 0) {
             Menu {
                 Button {
                     appState.openRecord()
@@ -451,41 +466,39 @@ struct HomeView: View {
                 Image(systemName: "plus")
                     .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(KTheme.textPrimary)
-                    .frame(width: 44, height: 44)
+                    .frame(width: 40, height: 40)
                     .contentShape(Circle())
-                    .kGlass(Circle(), interactive: true)
+            }
+            .buttonStyle(.plain)
+            .padding(.leading, 6)
+
+            Button {
+                appState.openChat()
+            } label: {
+                Text("发消息或按住说话…")
+                    .font(.k(15))
+                    .foregroundStyle(KTheme.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.leading, 6)
+                    .padding(.vertical, 12)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
 
-            HStack(spacing: 0) {
-                Button {
-                    appState.openChat()
-                } label: {
-                    Text("发消息或按住说话…")
-                        .font(.k(15))
-                        .foregroundStyle(KTheme.textSecondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.leading, 16)
-                        .padding(.vertical, 12)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-
-                Button {
-                    showVoice = true
-                } label: {
-                    Image(systemName: "mic.fill")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(KTheme.textPrimary)
-                        .frame(width: 36, height: 36)
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .padding(.trailing, 8)
-                .padding(.vertical, 6)
+            Button {
+                showVoice = true
+            } label: {
+                Image(systemName: "mic.fill")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(KTheme.textPrimary)
+                    .frame(width: 40, height: 40)
+                    .contentShape(Circle())
             }
-            .kGlass(Capsule(), interactive: true)
+            .buttonStyle(.plain)
+            .padding(.trailing, 6)
         }
+        .padding(.vertical, 2)
+        .kGlass(Capsule(), interactive: true)
     }
 
     private func dayHeader(_ group: DayGroup) -> some View {
