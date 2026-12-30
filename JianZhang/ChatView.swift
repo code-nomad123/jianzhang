@@ -302,6 +302,12 @@ struct ChatOverlayView: View {
                 let status = await ChatAI.probe()
                 modelStatus = status
             }
+            if let pending = appState.chatQuestion {
+                appState.chatQuestion = nil
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    send(pending)
+                }
+            }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
                 if appState.showChat {
                     inputFocused = true

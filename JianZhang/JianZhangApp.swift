@@ -76,13 +76,15 @@ final class AppState: ObservableObject {
     @Published var recordContext: RecordContext? = nil
     @Published var toast: ToastMessage? = nil
     @Published var showChat = false
+    @Published var chatQuestion: String? = nil
 
     func openRecord(_ context: RecordContext = RecordContext()) {
         recordContext = context
     }
 
-    func openChat() {
+    func openChat(question: String? = nil) {
         recordContext = nil
+        chatQuestion = question
         showChat = true
     }
 

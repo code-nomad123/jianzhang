@@ -25,8 +25,7 @@ struct HomeView: View {
     @Query private var budgets: [Budget]
     @Query(sort: \Account.createdAt) private var accounts: [Account]
 
-    @State private var searchText = ""
-    @State private var showSearch = false
+    @State private var aiQuery = ""
     @State private var showQuickInput = false
     @State private var showVoice = false
     @State private var showOCR = false
@@ -86,19 +85,9 @@ struct HomeView: View {
         return "\(year)年\(month)月"
     }
 
-    private var filteredEntries: [LedgerEntry] {
-        let keyword = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !keyword.isEmpty else { return bookEntries }
-        return bookEntries.filter { entry in
-            entry.note.localizedCaseInsensitiveContains(keyword)
-                || (entry.category?.name.localizedCaseInsensitiveContains(keyword) ?? false)
-                || (entry.account?.name.localizedCaseInsensitiveContains(keyword) ?? false)
-        }
-    }
-
     private var dayGroups: [DayGroup] {
         let calendar = Calendar.current
-        let grouped = Dictionary(grouping: filteredEntries) { calendar.startOfDay(for: $0.date) }
+        let grouped = Dictionary(grouping: bookEntries) { calendar.startOfDay(for: $0.date) }
         return grouped.keys.sorted(by: >).map { day in
             let list = (grouped[day] ?? []).sorted { $0.date > $1.date }
             return DayGroup(day: day, entries: list)
@@ -132,9 +121,7 @@ struct HomeView: View {
                     header
                     summaryCard
                     categoryChips
-                    if showSearch {
-                        searchField
-                    }
+                    aiSearchBox
                 }
                 .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
                 .listRowBackground(Color.clear)
@@ -145,7 +132,7 @@ struct HomeView: View {
                 Section {
                     KEmptyState(
                         icon: "🧾",
-                        text: searchText.isEmpty ? "还没有流水，在下面说一句记下第一笔" : "没有找到匹配的流水"
+                        text: "还没有流水，在下面说一句记下第一笔"
                     )
                     .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                     .listRowBackground(Color.clear)
@@ -259,19 +246,6 @@ struct HomeView: View {
                         .kGlass(Circle(), interactive: true)
                 }
                 .buttonStyle(.plain)
-                Button {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        showSearch.toggle()
-                        if !showSearch { searchText = "" }
-                    }
-                } label: {
-                    Image(systemName: showSearch ? "xmark" : "magnifyingglass")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(KTheme.textPrimary)
-                        .frame(width: 36, height: 36)
-                        .kGlass(Circle(), interactive: true)
-                }
-                .buttonStyle(.plain)
             }
             Text(monthTitleText)
                 .font(.k(28, .heavy))
@@ -280,17 +254,33 @@ struct HomeView: View {
         }
     }
 
-    private var searchField: some View {
+    private var aiSearchBox: some View {
         HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass")
+            Image(systemName: "sparkles")
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(KTheme.textSecondary)
-            TextField("搜索备注、分类或账户", text: $searchText)
+                .foregroundStyle(KTheme.primary)
+            TextField("问猪猪：这个月花了多少？", text: $aiQuery)
                 .font(.k(14))
+                .submitLabel(.send)
+                .onSubmit { submitAIQuestion() }
+            Button {
+                submitAIQuestion()
+            } label: {
+                Image(systemName: "arrow.up.circle.fill")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(KTheme.primary)
+            }
+            .buttonStyle(.plain)
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .padding(.vertical, 8)
         .kGlass(Capsule())
+    }
+
+    private func submitAIQuestion() {
+        let question = aiQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        aiQuery = ""
+        appState.openChat(question: question.isEmpty ? nil : question)
     }
 
     // MARK: - 月度摘要
