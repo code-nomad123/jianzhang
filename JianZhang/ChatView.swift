@@ -46,15 +46,21 @@ enum ChatAI {
     struct ChatResult {
         let text: String
         let note: String
+        var thinking: String? = nil
     }
+
+    static let probeInstructions = "你是连通性测试助手，只回复「就绪」两个字，不要输出其他内容。"
 
     /// 当前可用的模型说明（显示在对话框标题下方）
     static var availabilityNote: String {
+        if LLMStore.isConfigured {
+            return "正在自检云端模型 · \(LLMStore.displayName)"
+        }
         if #available(iOS 26.0, *) {
             let status = AppleChatModel.availability()
-            return status.isAvailable ? "正在自检 Apple 智能模型…" : (status.reason ?? "本地规则分析")
+            if status.isAvailable { return "正在自检 Apple 智能模型…" }
         }
-        return "系统低于 iOS 26，使用本地规则分析"
+        return "本机不支持 Apple 智能，正在用本地规则 · 点这里接入免费云端模型"
     }
 
     static func shortError(_ error: Error) -> String {
@@ -62,24 +68,42 @@ enum ChatAI {
         return text.count > 90 ? String(text.prefix(90)) + "…" : text
     }
 
-    /// 打开对话框时自检一次：真的让系统模型回答一句，确认模型能连通
+    /// 打开对话框时自检一次：优先系统模型，其次已配置的云端模型
     @MainActor
     static func probe() async -> String {
         if #available(iOS 26.0, *) {
             let status = AppleChatModel.availability()
-            guard status.isAvailable else { return status.reason ?? "当前为本地规则分析" }
-            do {
-                let reply = try await AppleChatModel.respond(
-                    instructions: "你是连通性测试助手，只回复「就绪」两个字，不要输出其他内容。",
-                    prompt: "请回复：就绪"
-                )
-                let trimmed = reply.trimmingCharacters(in: .whitespacesAndNewlines)
-                return trimmed.isEmpty ? "系统模型返回空内容，改用本地规则分析" : "✓ 已接通 Apple 智能端侧模型"
-            } catch {
-                return "系统模型调用失败：\(shortError(error))，改用本地规则分析"
+            if status.isAvailable {
+                do {
+                    let reply = try await AppleChatModel.respond(
+                        instructions: probeInstructions,
+                        prompt: "请回复：就绪"
+                    )
+                    let trimmed = reply.trimmingCharacters(in: .whitespacesAndNewlines)
+                    return trimmed.isEmpty ? "系统模型返回空内容，改用本地规则分析" : "✓ 已接通 Apple 智能端侧模型"
+                } catch {
+                    // 系统模型失败时继续尝试云端模型
+                }
             }
         }
-        return "系统低于 iOS 26，使用本地规则分析"
+        if LLMStore.isConfigured {
+            do {
+                let reply = try await CloudAI.chat(instructions: probeInstructions, prompt: "请回复：就绪")
+                let trimmed = reply.content.trimmingCharacters(in: .whitespacesAndNewlines)
+                return trimmed.isEmpty
+                    ? "云端模型返回空内容，改用本地规则分析"
+                    : "✓ 已接通云端模型 · \(LLMStore.displayName)"
+            } catch {
+                return "云端模型调用失败：\(shortError(error))，改用本地规则分析"
+            }
+        }
+        if #available(iOS 26.0, *) {
+            let status = AppleChatModel.availability()
+            if !status.isAvailable {
+                return (status.reason ?? "Apple 智能暂不可用，使用本地规则分析") + " · 点此接入免费云端模型"
+            }
+        }
+        return "未配置云端模型 · 使用本地规则分析"
     }
 
     @MainActor
@@ -106,6 +130,27 @@ enum ChatAI {
         } else {
             failure = "系统低于 iOS 26"
         }
+
+        if LLMStore.isConfigured {
+            let started = Date()
+            do {
+                let reply = try await CloudAI.chat(instructions: instructions, prompt: prompt)
+                let trimmed = reply.content.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty {
+                    let ms = Int(Date().timeIntervalSince(started) * 1000)
+                    let reasoning = reply.thinking?.trimmingCharacters(in: .whitespacesAndNewlines)
+                    return ChatResult(
+                        text: trimmed,
+                        note: "✓ 云端模型 \(LLMStore.displayName) 生成 · \(ms)ms",
+                        thinking: (reasoning?.isEmpty == false) ? reasoning : nil
+                    )
+                }
+                failure = "云端模型返回空内容"
+            } catch {
+                failure = "云端：" + shortError(error)
+            }
+        }
+
         let fallback = LocalAssistant.answer(
             question: question,
             entries: snapshot.entries,
@@ -113,7 +158,7 @@ enum ChatAI {
             goals: snapshot.goals,
             categories: snapshot.categories
         )
-        return ChatResult(text: fallback, note: "本地规则分析（系统模型：\(failure ?? "未调用")）")
+        return ChatResult(text: fallback, note: "本地规则分析（未调用大模型：\(failure ?? "未配置模型")）")
     }
 }
 
@@ -184,6 +229,7 @@ struct ChatOverlayView: View {
     @State private var keyboardHeight: CGFloat = 0
     @State private var expandedThinking: Set<UUID> = []
     @State private var modelStatus: String = ChatAI.availabilityNote
+    @State private var showModelSettings = false
     @FocusState private var inputFocused: Bool
     @StateObject private var speech = SpeechRecognizer()
 
@@ -264,6 +310,14 @@ struct ChatOverlayView: View {
         }
         .onDisappear {
             speech.cancel()
+        }
+        .sheet(isPresented: $showModelSettings, onDismiss: {
+            modelStatus = "正在自检模型…"
+            Task { modelStatus = await ChatAI.probe() }
+        }) {
+            NavigationStack {
+                ModelSettingsView(isSheet: true)
+            }
         }
     }
 
@@ -362,11 +416,22 @@ struct ChatOverlayView: View {
                 Text(turns.isEmpty ? "有什么要问我的？" : "猪猪助手")
                     .font(.k(20, .heavy))
                     .foregroundStyle(KTheme.textPrimary)
-                Text(modelStatus)
-                    .font(.k(10, .semibold))
-                    .foregroundStyle(modelStatus.hasPrefix("✓") ? KTheme.green : (modelStatus.hasPrefix("正在") ? KTheme.textSecondary : KTheme.orange))
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
+                Button {
+                    showModelSettings = true
+                } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: 3) {
+                        Text(modelStatus)
+                            .font(.k(10, .semibold))
+                            .foregroundStyle(modelStatus.hasPrefix("✓") ? KTheme.green : (modelStatus.hasPrefix("正在") ? KTheme.textSecondary : KTheme.orange))
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                            .minimumScaleFactor(0.8)
+                        Image(systemName: "gearshape")
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundStyle(KTheme.textSecondary)
+                    }
+                }
+                .buttonStyle(.plain)
             }
             Spacer(minLength: 4)
 
@@ -648,6 +713,10 @@ struct ChatOverlayView: View {
                 turns[index].text = result.text
                 turns[index].isPending = false
                 turns[index].modelNote = result.note
+                if let extra = result.thinking, !extra.isEmpty {
+                    let prefix = turns[index].thinking ?? ""
+                    turns[index].thinking = prefix + (prefix.isEmpty ? "" : "\n") + "— 模型推理 —\n" + extra
+                }
             }
             isResponding = false
         }

@@ -150,7 +150,16 @@ struct MyView: View {
             Button {
                 appState.openChat()
             } label: {
-                toolRow(icon: "🤖", title: "猪猪 AI 助手", subtitle: "端侧大模型问答，带 AI 思考和本地回退")
+                toolRow(icon: "🤖", title: "猪猪 AI 助手", subtitle: "系统模型 / 免费云端模型 / 本地规则回退")
+            }
+            .buttonStyle(.plain)
+
+            Divider().background(KTheme.separator).padding(.vertical, 2)
+
+            NavigationLink {
+                ModelSettingsView()
+            } label: {
+                toolRow(icon: "🧠", title: "AI 模型设置", subtitle: "接入免费云端大模型（智谱 / 硅基流动等）")
             }
             .buttonStyle(.plain)
 
@@ -223,7 +232,7 @@ struct MyView: View {
                     .font(.k(15, .bold))
                     .foregroundStyle(KTheme.textPrimary)
                 Spacer()
-                Text("v1.12")
+                Text("v1.13")
                     .font(.k(12, .semibold))
                     .foregroundStyle(KTheme.textSecondary)
             }
