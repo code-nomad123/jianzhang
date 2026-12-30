@@ -25,7 +25,6 @@ struct HomeView: View {
     @Query private var budgets: [Budget]
     @Query(sort: \Account.createdAt) private var accounts: [Account]
 
-    @State private var aiQuery = ""
     @State private var showQuickInput = false
     @State private var showVoice = false
     @State private var showOCR = false
@@ -33,8 +32,6 @@ struct HomeView: View {
     @State private var quickInputSeed = ""
     @State private var pendingVoiceText: String? = nil
     @State private var pendingOCR: RecordContext? = nil
-    @State private var chatText = ""
-    @FocusState private var chatFocused: Bool
 
     private var currentBook: Book? {
         resolveCurrentBook(books, appState.selectedBookUID)
@@ -121,7 +118,6 @@ struct HomeView: View {
                     header
                     summaryCard
                     categoryChips
-                    aiSearchBox
                 }
                 .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
                 .listRowBackground(Color.clear)
@@ -252,35 +248,6 @@ struct HomeView: View {
                 .foregroundStyle(KTheme.textPrimary)
                 .padding(.top, 4)
         }
-    }
-
-    private var aiSearchBox: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "sparkles")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(KTheme.primary)
-            TextField("问猪猪：这个月花了多少？", text: $aiQuery)
-                .font(.k(14))
-                .submitLabel(.send)
-                .onSubmit { submitAIQuestion() }
-            Button {
-                submitAIQuestion()
-            } label: {
-                Image(systemName: "arrow.up.circle.fill")
-                    .font(.system(size: 22, weight: .semibold))
-                    .foregroundStyle(KTheme.primary)
-            }
-            .buttonStyle(.plain)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .kGlass(Capsule())
-    }
-
-    private func submitAIQuestion() {
-        let question = aiQuery.trimmingCharacters(in: .whitespacesAndNewlines)
-        aiQuery = ""
-        appState.openChat(question: question.isEmpty ? nil : question)
     }
 
     // MARK: - 月度摘要
@@ -490,61 +457,35 @@ struct HomeView: View {
             }
             .buttonStyle(.plain)
 
-            HStack(alignment: .bottom, spacing: 6) {
-                TextField("说一句，比如「午饭 25」", text: $chatText)
-                    .font(.k(15))
-                    .focused($chatFocused)
-                    .submitLabel(.send)
-                    .onSubmit { submitChat() }
-                    .padding(.leading, 16)
-                    .padding(.vertical, 12)
-
-                if chatText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    Button {
-                        chatFocused = false
-                        showVoice = true
-                    } label: {
-                        Image(systemName: "mic.fill")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(KTheme.textPrimary)
-                            .frame(width: 36, height: 36)
-                            .contentShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.trailing, 8)
-                    .padding(.bottom, 6)
-                } else {
-                    Button {
-                        submitChat()
-                    } label: {
-                        Image(systemName: "arrow.up")
-                            .font(.system(size: 16, weight: .heavy))
-                            .foregroundStyle(Color.white)
-                            .frame(width: 34, height: 34)
-                            .background(
-                                LinearGradient(colors: [KTheme.primary, KTheme.primaryDeep], startPoint: .topLeading, endPoint: .bottomTrailing),
-                                in: Circle()
-                            )
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.trailing, 8)
-                    .padding(.bottom, 7)
+            HStack(spacing: 0) {
+                Button {
+                    appState.openChat()
+                } label: {
+                    Text("发消息或按住说话…")
+                        .font(.k(15))
+                        .foregroundStyle(KTheme.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.leading, 16)
+                        .padding(.vertical, 12)
+                        .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+
+                Button {
+                    showVoice = true
+                } label: {
+                    Image(systemName: "mic.fill")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(KTheme.textPrimary)
+                        .frame(width: 36, height: 36)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .padding(.trailing, 8)
+                .padding(.vertical, 6)
             }
             .kGlass(Capsule(), interactive: true)
         }
-    }
-
-    private func submitChat() {
-        let trimmed = chatText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        let records = LocalParser.parse(trimmed, categories: categories, accounts: accounts, defaultKind: .expense)
-        guard !records.isEmpty else {
-            appState.showToast("没识别到金额，试试「午饭 25 微信」")
-            return
-        }
-        autoSave(records)
-        chatText = ""
     }
 
     private func dayHeader(_ group: DayGroup) -> some View {
