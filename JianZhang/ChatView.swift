@@ -785,6 +785,14 @@ struct ChatOverlayView: View {
             turns.append(userTurn)
             turns.append(reply)
         }
+        if error == nil {
+            appState.showToast(AutoRecorder.toastText(for: records))
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 550_000_000)
+                appState.selectedTab = .home
+                close()
+            }
+        }
         return true
     }
 
@@ -948,11 +956,10 @@ enum ChatRecorder {
     /// 每一笔的可读明细：支出 · 餐饮 · ¥20 · 现金 · 今天
     static func detailLines(_ records: [ParsedRecord], accounts: [Account]) -> [String] {
         let calendar = Calendar.current
-        let defaultAccount = accounts.sorted { $0.sortOrder < $1.sortOrder }.first?.name ?? "默认账户"
         return records.map { record in
             let kindText = record.kind == .income ? "收入" : "支出"
             let categoryText = record.categoryName ?? (record.kind == .income ? "其他收入" : "其他")
-            let accountText = record.accountName ?? defaultAccount
+            let accountText = record.accountName ?? "未指定"
             let dateText = calendar.isDateInToday(record.date) ? "今天" : record.date.formatted(.dateTime.month().day())
             return "\(kindText) · \(categoryText) · ¥\(cleanAmountText(record.amount)) · \(accountText) · \(dateText)"
         }

@@ -918,7 +918,8 @@ enum AutoRecorder {
                 accountCache[name] = account
                 return account
             }
-            return accounts.sorted { $0.sortOrder < $1.sortOrder }.first
+            // 用户没提支付方式时留空，不自动选默认账户
+            return nil
         }
         for record in records {
             let category = categories.first { $0.name == record.categoryName && $0.type == record.kind && !$0.isArchived }
