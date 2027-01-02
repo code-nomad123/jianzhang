@@ -296,6 +296,7 @@ struct ChatOverlayView: View {
             }
         }
         .onAppear {
+            isResponding = false
             speech.onFinish = { text in
                 input = text
                 send(text)
@@ -696,9 +697,11 @@ struct ChatOverlayView: View {
 
     private func send(_ raw: String) {
         let question = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !question.isEmpty, !isResponding else { return }
+        guard !question.isEmpty else { return }
         input = ""
+        // 记账指令优先走本地记账，不受正在回答的 AI 请求影响
         if recordFromChat(question) { return }
+        guard !isResponding else { return }
         let bundle = buildPrompt(question: question)
         let pendingID = UUID()
         let userTurn = AIChatTurn(role: .user, text: question)
@@ -733,7 +736,7 @@ struct ChatOverlayView: View {
 
     // MARK: - 对话式记账
 
-    /// 识别「记一笔 奶茶 20」这类记账句子：直接用本地规则解析并写入流水，当场回复结果
+    /// 识别「记一笔 奶茶 20」这类记账句子：直接用本地规则解析并静默写入流水，不展示思考与回答
     @discardableResult
     private func recordFromChat(_ question: String) -> Bool {
         guard ChatRecorder.looksLikeRecord(question) else { return false }
@@ -753,9 +756,6 @@ struct ChatOverlayView: View {
             return true
         }
 
-        let bookName = currentBook?.name ?? "总账本"
-        let detail = ChatRecorder.detailLines(records, accounts: accounts)
-        let thinking = "识别为记账指令：\n" + detail.map { "· " + $0 }.joined(separator: "\n") + "\n写入账本「\(bookName)」。"
         let error = AutoRecorder.save(
             records,
             categories: categories,
@@ -765,34 +765,24 @@ struct ChatOverlayView: View {
             modelContext: modelContext
         )
 
-        let reply: AIChatTurn
         if let error {
-            reply = AIChatTurn(
+            let reply = AIChatTurn(
                 role: .assistant,
                 text: "没记上：\(error)。检查一下再试一次吧。",
-                thinking: thinking,
                 modelNote: "本地记账 · 保存失败"
             )
-        } else {
-            reply = AIChatTurn(
-                role: .assistant,
-                text: ChatRecorder.confirmText(records: records, bookName: bookName, detail: detail),
-                thinking: thinking,
-                modelNote: "✓ 已写入流水 · 本地解析记账（未调用大模型）"
-            )
-        }
-        withAnimation(.easeInOut(duration: 0.2)) {
-            turns.append(userTurn)
-            turns.append(reply)
-        }
-        if error == nil {
-            appState.showToast(AutoRecorder.toastText(for: records))
-            Task { @MainActor in
-                try? await Task.sleep(nanoseconds: 550_000_000)
-                appState.selectedTab = .home
-                close()
+            withAnimation(.easeInOut(duration: 0.2)) {
+                turns.append(userTurn)
+                turns.append(reply)
             }
+            return true
         }
+
+        // 识别成记账就静默写入，不展示思考过程和确认回复，直接关掉对话回账单列表
+        isResponding = false
+        appState.showToast(AutoRecorder.toastText(for: records))
+        appState.selectedTab = .home
+        close()
         return true
     }
 
@@ -914,7 +904,8 @@ enum ChatRecorder {
     private static let questionWords = [
         "多少", "几笔", "几个", "几块", "怎么", "为什么", "为啥", "哪", "什么", "吗", "呢", "嘛",
         "？", "?", "分析", "建议", "能不能", "可不可以", "是不是", "要不要", "值不值",
-        "还剩", "剩", "余额", "预算", "计划", "目标", "复盘", "统计", "账单", "流水", "趋势"
+        "还剩", "剩", "余额", "预算", "计划", "目标", "复盘", "统计", "账单", "流水", "趋势",
+        "几天", "多久", "如何", "什么时候", "等于", "算一下", "怎么算", "对比", "排名", "占比"
     ]
 
     private static let extraTriggers = [
@@ -950,7 +941,8 @@ enum ChatRecorder {
         if LocalParser.incomeKeywords.contains(where: { trimmed.contains($0) }) { return true }
         if LocalParser.categoryHints.contains(where: { trimmed.contains($0.keyword) }) { return true }
         if LocalParser.detectAccountName(in: trimmed) != nil { return true }
-        return false
+        // 带金额、又不是在提问：一律当记账指令直接记下（「吃了碗面 25」「停车 8 块」等口语都能记）
+        return true
     }
 
     /// 每一笔的可读明细：支出 · 餐饮 · ¥20 · 现金 · 今天
