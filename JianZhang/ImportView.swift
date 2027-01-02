@@ -94,7 +94,7 @@ struct ImportView: View {
 
     private var instructionsCard: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("支持导入微信、支付宝账单")
+            Text("支持导入微信、支付宝和猪猪简账的账单")
                 .font(.k(15, .bold))
                 .foregroundStyle(KTheme.textPrimary)
             Text("1. 微信：我 → 服务 → 钱包 → 账单 → 常见问题 → 下载账单 → 用于个人对账，导出 CSV 文件后传到手机。")
@@ -102,6 +102,10 @@ struct ImportView: View {
                 .foregroundStyle(KTheme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             Text("2. 支付宝：我的 → 账单 → 右上角 ··· → 开具交易流水证明 → 用于个人对账 → 导出 CSV 文件。")
+                .font(.k(12))
+                .foregroundStyle(KTheme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("3. 猪猪简账：直接选择从右上角「导入导出账单 → 导出账单」得到的 CSV 文件即可（日期/类型/分类/账户/金额/备注）。")
                 .font(.k(12))
                 .foregroundStyle(KTheme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -224,6 +228,14 @@ struct ImportView: View {
 
     private func parse(text: String) {
         let table = ImportService.parseCSV(text)
+
+        if let ownHeader = table.firstIndex(where: { row in
+            let cells = row.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            return cells.first == "日期" && cells.contains("类型") && cells.contains("金额") && cells.contains("备注")
+        }) {
+            parseOwnExport(table: table, headerIndex: ownHeader)
+            return
+        }
         guard let headerIndex = table.firstIndex(where: { row in
             row.contains { $0.contains("交易时间") || $0.contains("交易创建时间") || $0.contains("付款时间") }
         }) else {
@@ -320,6 +332,68 @@ struct ImportView: View {
         rows = parsed
         if parsed.isEmpty {
             errorMessage = "没有找到可导入的“支出 / 收入”流水。请确认导出的是“用于个人对账”的 CSV 账单。"
+        } else {
+            infoMessage = "解析完成，请检查预览后导入。"
+        }
+    }
+
+    private func parseOwnExport(table: [[String]], headerIndex: Int) {
+        let header = table[headerIndex].map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        func col(_ name: String) -> Int? { header.firstIndex(of: name) }
+        guard let dateCol = col("日期"), let kindCol = col("类型"), let amountCol = col("金额") else {
+            errorMessage = "表头缺少必要列（日期 / 类型 / 金额）"
+            return
+        }
+        let categoryCol = col("分类")
+        let accountCol = col("账户")
+        let noteCol = col("备注")
+
+        let existingSignatures = Set(entries.map { ImportService.signature(date: $0.date, kind: $0.kind == .income ? .income : .expense, amount: $0.amount) })
+        var batchSignatures = Set<String>()
+        var parsed: [ImportPreviewRow] = []
+
+        for row in table[(headerIndex + 1)...] {
+            guard row.count > max(dateCol, kindCol, amountCol) else { continue }
+            let kindText = row[kindCol].trimmingCharacters(in: .whitespacesAndNewlines)
+            guard kindText == "支出" || kindText == "收入" else { continue }
+            let dateText = row[dateCol].trimmingCharacters(in: .whitespacesAndNewlines)
+            guard let date = ImportService.parseDate(dateText) else { continue }
+            let amountText = row[amountCol]
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+                .replacingOccurrences(of: "¥", with: "")
+                .replacingOccurrences(of: "￥", with: "")
+                .replacingOccurrences(of: ",", with: "")
+                .replacingOccurrences(of: " ", with: "")
+                .replacingOccurrences(of: "+", with: "")
+            guard let amount = Double(amountText.replacingOccurrences(of: "-", with: "")), amount > 0 else { continue }
+
+            let kind: TransactionType = kindText == "收入" ? .income : .expense
+            let rawCategory = categoryCol.flatMap { $0 < row.count ? row[$0] : nil }?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let categoryName: String? = (rawCategory.isEmpty || rawCategory == "未分类") ? nil : rawCategory
+            let rawAccount = accountCol.flatMap { $0 < row.count ? row[$0] : nil }?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let accountName: String? = rawAccount.isEmpty ? nil : rawAccount
+            let note = noteCol.flatMap { $0 < row.count ? row[$0] : nil }?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+
+            let signature = ImportService.signature(date: date, kind: kind, amount: amount)
+            let isDuplicate = existingSignatures.contains(signature) || batchSignatures.contains(signature)
+            batchSignatures.insert(signature)
+            parsed.append(
+                ImportPreviewRow(
+                    date: date,
+                    kind: kind,
+                    amount: amount,
+                    note: note,
+                    categoryName: categoryName,
+                    accountName: accountName,
+                    duplicate: isDuplicate
+                )
+            )
+            if parsed.count >= 2000 { break }
+        }
+
+        rows = parsed
+        if parsed.isEmpty {
+            errorMessage = "没有找到可导入的“支出 / 收入”流水。"
         } else {
             infoMessage = "解析完成，请检查预览后导入。"
         }

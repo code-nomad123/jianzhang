@@ -28,7 +28,7 @@ struct HomeView: View {
     @State private var showQuickInput = false
     @State private var showVoice = false
     @State private var showOCR = false
-    @State private var showJournal = false
+    @State private var showTransfer = false
     @State private var quickInputSeed = ""
     @State private var pendingVoiceText: String? = nil
     @State private var pendingOCR: RecordContext? = nil
@@ -114,12 +114,12 @@ struct HomeView: View {
     var body: some View {
         List {
             Section {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 8) {
                     header
                     summaryCard
                     categoryChips
                 }
-                .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 0, trailing: 16))
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
             }
@@ -165,12 +165,6 @@ struct HomeView: View {
                 }
             }
 
-            Section {
-                journalCard
-                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-            }
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
@@ -209,15 +203,15 @@ struct HomeView: View {
                 pendingOCR = found
             }
         }
-        .sheet(isPresented: $showJournal) {
+        .sheet(isPresented: $showTransfer) {
             NavigationStack {
                 ZStack {
                     AppBackground()
-                    JournalView()
+                    TransferView()
                 }
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("关闭") { showJournal = false }
+                        Button("关闭") { showTransfer = false }
                     }
                 }
             }
@@ -228,15 +222,15 @@ struct HomeView: View {
     // MARK: - 头部
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 10) {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 8) {
                 Button {
                     openSidebar()
                 } label: {
                     Image(systemName: "line.3.horizontal")
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(KTheme.textPrimary)
-                        .frame(width: 36, height: 36)
+                        .frame(width: 32, height: 32)
                         .contentShape(Circle())
                         .kGlass(Circle(), interactive: true)
                 }
@@ -244,20 +238,31 @@ struct HomeView: View {
                 BookSwitchMenu()
                 Spacer()
                 Button {
+                    showTransfer = true
+                } label: {
+                    Image(systemName: "arrow.up.arrow.down")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(KTheme.textPrimary)
+                        .frame(width: 32, height: 32)
+                        .contentShape(Circle())
+                        .kGlass(Circle(), interactive: true)
+                }
+                .buttonStyle(.plain)
+                Button {
                     appState.openChat()
                 } label: {
                     Image(systemName: "sparkles")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(KTheme.textPrimary)
-                        .frame(width: 36, height: 36)
+                        .frame(width: 32, height: 32)
                         .kGlass(Circle(), interactive: true)
                 }
                 .buttonStyle(.plain)
             }
             Text(monthTitleText)
-                .font(.k(28, .heavy))
+                .font(.k(22, .heavy))
                 .foregroundStyle(KTheme.textPrimary)
-                .padding(.top, 4)
+                .padding(.top, 2)
         }
     }
 
@@ -265,12 +270,12 @@ struct HomeView: View {
 
     private var summaryCard: some View {
         let ring = todayRing
-        return VStack(alignment: .leading, spacing: 12) {
+        return VStack(alignment: .leading, spacing: 7) {
             Text("本月支出")
-                .font(.k(13, .semibold))
+                .font(.k(11, .semibold))
                 .foregroundStyle(KTheme.textSecondary)
             Text(monthExpense.currencyText)
-                .font(.k(32, .heavy))
+                .font(.k(24, .heavy))
                 .foregroundStyle(KTheme.textPrimary)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -300,25 +305,25 @@ struct HomeView: View {
             Divider().background(KTheme.separator)
 
             // 今日剩余额度：圆环紧挨着「今天还剩」金额
-            HStack(spacing: 14) {
+            HStack(spacing: 10) {
                 ZStack {
                     Circle()
-                        .stroke(Color(hex: "#E9E7F8"), lineWidth: 8)
+                        .stroke(Color(hex: "#E9E7F8"), lineWidth: 6)
                     if ring.hasBudget && ring.progress > 0 {
                         Circle()
                             .trim(from: 0, to: ring.progress)
-                            .stroke(ringGradient, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                            .stroke(ringGradient, style: StrokeStyle(lineWidth: 6, lineCap: .round))
                             .rotationEffect(.degrees(-90))
                             .animation(.easeOut(duration: 0.4), value: ring.progress)
                     }
                     VStack(spacing: 1) {
                         Text(ring.hasBudget ? (ring.remaining >= 0 ? "今日可用" : "今日超支") : "今日可用")
-                            .font(.k(9, .semibold))
+                            .font(.k(8, .semibold))
                             .foregroundStyle(KTheme.textSecondary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                         Text(ring.hasBudget ? ringAmountText(abs(ring.remaining)) : "--")
-                            .font(.k(16, .heavy))
+                            .font(.k(12, .heavy))
                             .foregroundStyle(ring.hasBudget ? (ring.remaining >= 0 ? KTheme.textPrimary : KTheme.red) : KTheme.textSecondary)
                             .monospacedDigit()
                             .lineLimit(1)
@@ -326,29 +331,29 @@ struct HomeView: View {
                     }
                     .padding(.horizontal, 6)
                 }
-                .frame(width: 84, height: 84)
+                .frame(width: 58, height: 58)
 
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 1) {
                     Text(ring.hasBudget ? (ring.remaining >= 0 ? "今天还剩" : "今天超支") : "今天剩余额度")
-                        .font(.k(12, .semibold))
+                        .font(.k(11, .semibold))
                         .foregroundStyle(KTheme.textSecondary)
                     if ring.hasBudget {
                         Text(ring.remaining >= 0 ? ring.remaining.currencyText : (-ring.remaining).currencyText)
-                            .font(.k(26, .heavy))
+                            .font(.k(20, .heavy))
                             .foregroundStyle(ring.remaining >= 0 ? KTheme.textPrimary : KTheme.red)
                             .monospacedDigit()
                             .lineLimit(1)
                             .minimumScaleFactor(0.6)
                         Text("动态日预算 \(ring.allowance.currencyText) · 今日已花 \(todayExpense.currencyText)")
-                            .font(.k(11, .semibold))
+                            .font(.k(10, .semibold))
                             .foregroundStyle(KTheme.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     } else {
                         Text("还没设置本月预算")
-                            .font(.k(16, .heavy))
+                            .font(.k(14, .heavy))
                             .foregroundStyle(KTheme.textPrimary)
                         Text("点这里去设预算，开启每日额度 →")
-                            .font(.k(11, .semibold))
+                            .font(.k(10, .semibold))
                             .foregroundStyle(KTheme.primary)
                     }
                 }
@@ -369,16 +374,16 @@ struct HomeView: View {
                 summaryItem("结余", monthIncome - monthExpense, tint: monthIncome - monthExpense >= 0 ? KTheme.green : KTheme.red)
             }
         }
-        .kCard()
+        .kCard(padding: 12, radius: 20)
     }
 
     private func summaryItem(_ title: String, _ value: Double, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 1) {
             Text(title)
-                .font(.k(11, .semibold))
+                .font(.k(10, .semibold))
                 .foregroundStyle(KTheme.textSecondary)
             Text(value.currencyText)
-                .font(.k(15, .bold))
+                .font(.k(13, .bold))
                 .foregroundStyle(tint)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -546,38 +551,6 @@ struct HomeView: View {
             .padding(.vertical, 2)
         }
         .scrollIndicators(.hidden)
-    }
-
-    // MARK: - 手账入口卡
-
-    private var journalCard: some View {
-        Button {
-            showJournal = true
-        } label: {
-            HStack(spacing: 12) {
-                Text("📝")
-                    .font(.system(size: 22))
-                    .frame(width: 42, height: 42)
-                    .background(KTheme.chipBg, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("还可以记")
-                        .font(.k(15, .bold))
-                        .foregroundStyle(KTheme.textPrimary)
-                    Text("心情 · 待办 · 想法")
-                        .font(.k(12))
-                        .foregroundStyle(KTheme.textSecondary)
-                }
-                Spacer()
-                Text("手账")
-                    .font(.k(12, .semibold))
-                    .foregroundStyle(KTheme.primary)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(KTheme.textSecondary)
-            }
-            .kCard(padding: 14, radius: 20)
-        }
-        .buttonStyle(.plain)
     }
 
     // MARK: - 语音一句话：直接记下

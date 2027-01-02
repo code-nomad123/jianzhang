@@ -34,6 +34,7 @@
         220000000000000000000025 /* VoiceRecordView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000025 /* VoiceRecordView.swift */; };
         220000000000000000000026 /* OCRRecordView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000026 /* OCRRecordView.swift */; };
         220000000000000000000027 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000027 /* SettingsView.swift */; };
+        220000000000000000000028 /* TransferView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000028 /* TransferView.swift */; };
         220000000000000000000099 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 110000000000000000000099 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
@@ -65,6 +66,7 @@
         110000000000000000000025 /* VoiceRecordView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceRecordView.swift; sourceTree = "<group>"; };
         110000000000000000000026 /* OCRRecordView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRRecordView.swift; sourceTree = "<group>"; };
         110000000000000000000027 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+        110000000000000000000028 /* TransferView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferView.swift; sourceTree = "<group>"; };
         110000000000000000000099 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
         EF0000000000000000000001 /* JianZhang.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = JianZhang.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -126,6 +128,7 @@
                 110000000000000000000025 /* VoiceRecordView.swift */,
                 110000000000000000000026 /* OCRRecordView.swift */,
                 110000000000000000000027 /* SettingsView.swift */,
+                110000000000000000000028 /* TransferView.swift */,
                 110000000000000000000099 /* Assets.xcassets */,
             );
             path = JianZhang;
@@ -228,6 +231,7 @@
                 220000000000000000000025 /* VoiceRecordView.swift in Sources */,
                 220000000000000000000026 /* OCRRecordView.swift in Sources */,
                 220000000000000000000027 /* SettingsView.swift in Sources */,
+                220000000000000000000028 /* TransferView.swift in Sources */,
             );
             runOnlyForDeploymentPostprocessing = 0;
         };
@@ -283,7 +287,7 @@
                 ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
                 ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
                 CODE_SIGN_STYLE = Automatic;
-                CURRENT_PROJECT_VERSION = 20;
+                CURRENT_PROJECT_VERSION = 21;
                 DEVELOPMENT_TEAM = "";
                 ENABLE_PREVIEWS = YES;
                 GENERATE_INFOPLIST_FILE = YES;
@@ -299,7 +303,7 @@
                     "$(inherited)",
                     "@executable_path/Frameworks",
                 );
-                MARKETING_VERSION = 1.19;
+                MARKETING_VERSION = 1.20;
                 PRODUCT_BUNDLE_IDENTIFIER = com.self.jianzhang;
                 PRODUCT_NAME = "$(TARGET_NAME)";
                 SWIFT_EMIT_LOC_STRINGS = YES;
@@ -315,7 +319,7 @@
                 ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
                 ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
                 CODE_SIGN_STYLE = Automatic;
-                CURRENT_PROJECT_VERSION = 20;
+                CURRENT_PROJECT_VERSION = 21;
                 DEVELOPMENT_TEAM = "";
                 ENABLE_PREVIEWS = YES;
                 GENERATE_INFOPLIST_FILE = YES;
@@ -331,7 +335,7 @@
                     "$(inherited)",
                     "@executable_path/Frameworks",
                 );
-                MARKETING_VERSION = 1.19;
+                MARKETING_VERSION = 1.20;
                 PRODUCT_BUNDLE_IDENTIFIER = com.self.jianzhang;
                 PRODUCT_NAME = "$(TARGET_NAME)";
                 SWIFT_EMIT_LOC_STRINGS = YES;
