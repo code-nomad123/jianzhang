@@ -217,9 +217,11 @@ private struct ThinkingDots: View {
 
 struct ChatOverlayView: View {
     @EnvironmentObject private var appState: AppState
+    @Environment(\.modelContext) private var modelContext
     @Query(sort: \LedgerEntry.date, order: .reverse) private var entries: [LedgerEntry]
     @Query(sort: \Category.sortOrder) private var categories: [Category]
     @Query(sort: \Book.sortOrder) private var books: [Book]
+    @Query(sort: \Account.sortOrder) private var accounts: [Account]
     @Query private var budgets: [Budget]
     @Query(sort: \Goal.sortOrder) private var goals: [Goal]
 
@@ -233,7 +235,7 @@ struct ChatOverlayView: View {
     @FocusState private var inputFocused: Bool
     @StateObject private var speech = SpeechRecognizer()
 
-    private let suggestions = ["这个月花了多少？", "该怎么省？", "本月预算还剩多少？", "分析今年总账单", "哪些方面可以省钱"]
+    private let suggestions = ["记一笔 奶茶 20", "这个月花了多少？", "该怎么省？", "本月预算还剩多少？", "分析今年总账单", "哪些方面可以省钱"]
 
     private struct PromptBundle {
         let instructions: String
@@ -585,7 +587,7 @@ struct ChatOverlayView: View {
         VStack(alignment: .leading, spacing: 6) {
             ZStack(alignment: .topLeading) {
                 if input.isEmpty {
-                    Text(speech.isRecording ? "正在听，说完自动发送…" : "发消息或按住说话…")
+                    Text(speech.isRecording ? "正在听，说完自动发送…" : "发消息记账或提问，如「记一笔 奶茶 20」")
                         .font(.k(15))
                         .foregroundStyle(KTheme.textSecondary.opacity(0.85))
                         .padding(.top, 10)
@@ -696,6 +698,7 @@ struct ChatOverlayView: View {
         let question = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty, !isResponding else { return }
         input = ""
+        if recordFromChat(question) { return }
         let bundle = buildPrompt(question: question)
         let pendingID = UUID()
         let userTurn = AIChatTurn(role: .user, text: question)
@@ -726,6 +729,63 @@ struct ChatOverlayView: View {
             }
             isResponding = false
         }
+    }
+
+    // MARK: - 对话式记账
+
+    /// 识别「记一笔 奶茶 20」这类记账句子：直接用本地规则解析并写入流水，当场回复结果
+    @discardableResult
+    private func recordFromChat(_ question: String) -> Bool {
+        guard ChatRecorder.looksLikeRecord(question) else { return false }
+        let records = LocalParser.parse(ChatRecorder.clean(question), categories: categories, accounts: accounts)
+        let userTurn = AIChatTurn(role: .user, text: question)
+
+        guard !records.isEmpty else {
+            let reply = AIChatTurn(
+                role: .assistant,
+                text: "要记的是哪一笔？带上金额和用途试试，比如「记一笔 奶茶 20」或「打车 28 微信」。",
+                modelNote: "本地记账 · 没识别到金额"
+            )
+            withAnimation(.easeInOut(duration: 0.2)) {
+                turns.append(userTurn)
+                turns.append(reply)
+            }
+            return true
+        }
+
+        let bookName = currentBook?.name ?? "总账本"
+        let detail = ChatRecorder.detailLines(records, accounts: accounts)
+        let thinking = "识别为记账指令：\n" + detail.map { "· " + $0 }.joined(separator: "\n") + "\n写入账本「\(bookName)」。"
+        let error = AutoRecorder.save(
+            records,
+            categories: categories,
+            accounts: accounts,
+            books: books,
+            selectedBookUID: appState.selectedBookUID,
+            modelContext: modelContext
+        )
+
+        let reply: AIChatTurn
+        if let error {
+            reply = AIChatTurn(
+                role: .assistant,
+                text: "没记上：\(error)。检查一下再试一次吧。",
+                thinking: thinking,
+                modelNote: "本地记账 · 保存失败"
+            )
+        } else {
+            reply = AIChatTurn(
+                role: .assistant,
+                text: ChatRecorder.confirmText(records: records, bookName: bookName, detail: detail),
+                thinking: thinking,
+                modelNote: "✓ 已写入流水 · 本地解析记账（未调用大模型）"
+            )
+        }
+        withAnimation(.easeInOut(duration: 0.2)) {
+            turns.append(userTurn)
+            turns.append(reply)
+        }
+        return true
     }
 
     // MARK: - 组装给模型的上下文
@@ -832,5 +892,76 @@ struct ChatOverlayView: View {
         thinking += thinkingBudget
 
         return PromptBundle(instructions: instructions, prompt: prompt, thinking: thinking)
+    }
+}
+
+// MARK: - 聊天记账指令识别
+
+enum ChatRecorder {
+    private static let cleanPrefixes = [
+        "帮我记一笔", "帮我记一下", "帮我记个", "帮我记", "记一笔", "记一下", "记一个",
+        "记个", "记下", "记一记", "新增一笔", "添加一笔", "加一笔", "记录一下", "记好", "记账", "记帐"
+    ]
+
+    private static let questionWords = [
+        "多少", "几笔", "几个", "几块", "怎么", "为什么", "为啥", "哪", "什么", "吗", "呢", "嘛",
+        "？", "?", "分析", "建议", "能不能", "可不可以", "是不是", "要不要", "值不值",
+        "还剩", "剩", "余额", "预算", "计划", "目标", "复盘", "统计", "账单", "流水", "趋势"
+    ]
+
+    private static let extraTriggers = [
+        "花了", "花销", "消费", "买了", "入账", "发工资", "收到", "进账"
+    ]
+
+    /// 去掉「记一笔 / 帮我记一下」等前缀和结尾语气词，让备注更像正常流水
+    static func clean(_ text: String) -> String {
+        var result = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        var changed = true
+        while changed {
+            changed = false
+            for prefix in cleanPrefixes.sorted(by: { $0.count > $1.count }) where result.hasPrefix(prefix) {
+                result = String(result.dropFirst(prefix.count)).trimmingCharacters(in: .whitespacesAndNewlines)
+                changed = true
+                break
+            }
+        }
+        for suffix in ["吧", "呀", "哦", "。", "！", "!", "，", ","] where result.hasSuffix(suffix) {
+            result = String(result.dropLast(suffix.count)).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        return result
+    }
+
+    /// 判断一句话是不是记账指令：有金额、没有在提问，并且提到记账动作/分类/账户
+    static func looksLikeRecord(_ text: String) -> Bool {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed.count <= 60 else { return false }
+        guard LocalParser.extractAmount(from: trimmed) != nil else { return false }
+        for word in questionWords where trimmed.contains(word) { return false }
+        if extraTriggers.contains(where: { trimmed.contains($0) }) { return true }
+        if cleanPrefixes.contains(where: { trimmed.contains($0) }) { return true }
+        if LocalParser.incomeKeywords.contains(where: { trimmed.contains($0) }) { return true }
+        if LocalParser.categoryHints.contains(where: { trimmed.contains($0.keyword) }) { return true }
+        if LocalParser.detectAccountName(in: trimmed) != nil { return true }
+        return false
+    }
+
+    /// 每一笔的可读明细：支出 · 餐饮 · ¥20 · 现金 · 今天
+    static func detailLines(_ records: [ParsedRecord], accounts: [Account]) -> [String] {
+        let calendar = Calendar.current
+        let defaultAccount = accounts.sorted { $0.sortOrder < $1.sortOrder }.first?.name ?? "默认账户"
+        return records.map { record in
+            let kindText = record.kind == .income ? "收入" : "支出"
+            let categoryText = record.categoryName ?? (record.kind == .income ? "其他收入" : "其他")
+            let accountText = record.accountName ?? defaultAccount
+            let dateText = calendar.isDateInToday(record.date) ? "今天" : record.date.formatted(.dateTime.month().day())
+            return "\(kindText) · \(categoryText) · ¥\(cleanAmountText(record.amount)) · \(accountText) · \(dateText)"
+        }
+    }
+
+    static func confirmText(records: [ParsedRecord], bookName: String, detail: [String]) -> String {
+        if records.count == 1, let line = detail.first {
+            return "已记下 ✅ \(line)\n已写入账本「\(bookName)」，会立刻计入本月统计。"
+        }
+        return "已记下 \(records.count) 笔 ✅ 已写入账本「\(bookName)」：\n" + detail.map { "· " + $0 }.joined(separator: "\n")
     }
 }
