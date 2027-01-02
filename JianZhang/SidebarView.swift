@@ -3,7 +3,7 @@ import SwiftData
 import UIKit
 
 enum SidebarPage: String, Identifiable {
-    case categories, aiModel, settings
+    case categories, aiModel, transfer, settings
 
     var id: String { rawValue }
 }
@@ -38,6 +38,9 @@ struct SidebarView: View {
                         }
                         row(icon: "sparkles", tint: KTheme.orange, title: "AI 模型配置", subtitle: "系统模型 / 免费云端模型 / 本地规则") {
                             page = .aiModel
+                        }
+                        row(icon: "arrow.up.arrow.down", tint: KTheme.primary, title: "导入导出账单", subtitle: "导出 CSV / 导入微信、支付宝、猪猪简账账单") {
+                            page = .transfer
                         }
                         row(icon: "gearshape.fill", tint: KTheme.textSecondary, title: "设置", subtitle: "数据、账户与导出") {
                             page = .settings
@@ -149,6 +152,18 @@ struct SidebarView: View {
         case .aiModel:
             NavigationStack {
                 ModelSettingsView(isSheet: true)
+            }
+        case .transfer:
+            NavigationStack {
+                ZStack {
+                    AppBackground()
+                    TransferView()
+                }
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("关闭") { page = nil }
+                    }
+                }
             }
         case .settings:
             SettingsView(isSheet: true)

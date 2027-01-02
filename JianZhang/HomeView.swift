@@ -28,7 +28,8 @@ struct HomeView: View {
     @State private var showQuickInput = false
     @State private var showVoice = false
     @State private var showOCR = false
-    @State private var showTransfer = false
+    @State private var showBudgetEditor = false
+    @State private var budgetSeed = ""
     @State private var quickInputSeed = ""
     @State private var pendingVoiceText: String? = nil
     @State private var pendingOCR: RecordContext? = nil
@@ -203,19 +204,9 @@ struct HomeView: View {
                 pendingOCR = found
             }
         }
-        .sheet(isPresented: $showTransfer) {
-            NavigationStack {
-                ZStack {
-                    AppBackground()
-                    TransferView()
-                }
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("关闭") { showTransfer = false }
-                    }
-                }
-            }
-            .environmentObject(appState)
+        .sheet(isPresented: $showBudgetEditor) {
+            BudgetQuickEditor(initialText: budgetSeed)
+                .environmentObject(appState)
         }
     }
 
@@ -237,27 +228,6 @@ struct HomeView: View {
                 .buttonStyle(.plain)
                 BookSwitchMenu()
                 Spacer()
-                Button {
-                    showTransfer = true
-                } label: {
-                    Image(systemName: "arrow.up.arrow.down")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(KTheme.textPrimary)
-                        .frame(width: 32, height: 32)
-                        .contentShape(Circle())
-                        .kGlass(Circle(), interactive: true)
-                }
-                .buttonStyle(.plain)
-                Button {
-                    appState.openChat()
-                } label: {
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(KTheme.textPrimary)
-                        .frame(width: 32, height: 32)
-                        .kGlass(Circle(), interactive: true)
-                }
-                .buttonStyle(.plain)
             }
             Text(monthTitleText)
                 .font(.k(22, .heavy))
@@ -284,16 +254,29 @@ struct HomeView: View {
             if budgetLimit > 0 {
                 let ratio = monthExpense / budgetLimit
                 KProgressBar(progress: ratio, tint: ratio > 1 ? KTheme.red : (ratio > 0.8 ? KTheme.orange : KTheme.primary))
-                HStack {
+                HStack(spacing: 6) {
                     Text("预算剩余 \(max(budgetLimit - monthExpense, 0).currencyText)")
-                    Spacer()
+                    Spacer(minLength: 4)
                     Text(String(format: "已用 %.0f%%", ratio * 100))
+                    Button {
+                        budgetSeed = String(format: "%.0f", budgetLimit)
+                        showBudgetEditor = true
+                    } label: {
+                        Text("改预算")
+                            .font(.k(11, .semibold))
+                            .foregroundStyle(KTheme.primary)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(KTheme.primary.opacity(0.12), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
                 }
                 .font(.k(12, .semibold))
                 .foregroundStyle(KTheme.textSecondary)
             } else {
                 Button {
-                    appState.selectedTab = .plan
+                    budgetSeed = ""
+                    showBudgetEditor = true
                 } label: {
                     Text("还没有设置本月预算 · 去设预算 →")
                         .font(.k(13, .semibold))
@@ -927,5 +910,81 @@ enum AutoRecorder {
             return "已记下：\(categoryText) ¥\(cleanAmountText(record.amount))"
         }
         return "已记下 \(records.count) 笔"
+    }
+}
+
+
+// MARK: - 本月预算快速调整
+
+struct BudgetQuickEditor: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
+    @EnvironmentObject private var appState: AppState
+    @Query private var budgets: [Budget]
+    @Query(sort: \Book.sortOrder) private var books: [Book]
+
+    var initialText: String
+    @State private var text = ""
+
+    private var amount: Double {
+        Double(text.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0
+    }
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("调整本月总预算")
+                    .font(.k(20, .heavy))
+                    .foregroundStyle(KTheme.textPrimary)
+                Text("修改后立即生效，首页的「预算剩余」「已用」和「今日可用」圆环会马上刷新。")
+                    .font(.k(12))
+                    .foregroundStyle(KTheme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                TextField("比如 3000", text: $text)
+                    .keyboardType(.decimalPad)
+                    .font(.k(24, .heavy))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 12)
+                    .background(KTheme.chipBg, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                Spacer()
+                Button {
+                    save()
+                } label: {
+                    Text(amount > 0 ? "保存预算 \(amount.currencyText)" : "保存预算")
+                        .font(.k(16, .bold))
+                        .foregroundStyle(Color.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(amount > 0 ? KTheme.primary : KTheme.textSecondary.opacity(0.4), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .disabled(amount <= 0)
+            }
+            .padding(20)
+            .background(AppBackground())
+            .presentationDetents([.height(320)])
+            .presentationDragIndicator(.visible)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") { dismiss() }
+                }
+            }
+            .onAppear { text = initialText }
+        }
+    }
+
+    private func save() {
+        let value = amount
+        guard value > 0 else { return }
+        let key = Date.now.monthKey
+        let book = resolveCurrentBook(books, appState.selectedBookUID)
+        if let existing = budgets.first(where: { $0.monthKey == key && $0.category == nil && bookMatches($0.book, book) }) {
+            existing.limitAmount = value
+        } else {
+            modelContext.insert(Budget(monthKey: key, limitAmount: value, category: nil, book: book))
+        }
+        try? modelContext.save()
+        appState.showToast("本月预算已设为 \(value.currencyText)")
+        dismiss()
     }
 }
